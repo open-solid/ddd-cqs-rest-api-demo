@@ -1,0 +1,21 @@
+services:
+  php:
+    image: ddd-frankenphp:pr-2636
+    build:
+      # FrankenPHP built from source at the head commit of https://github.com/php/frankenphp/pull/2636
+      # (background workers + vars + tasks: #2617, #2635, #2636).
+      context: https://github.com/nicolas-grekas/frankenphp.git#07d4a013bda836aa6d893aef45d571136dc557ee
+      target: runner
+      additional_contexts:
+        php-base: docker-image://php:8.6-zts-trixie
+        golang-base: docker-image://golang:1.27
+      args:
+        FRANKENPHP_VERSION: pr-2636-07d4a013
+        # go build uses -buildvcs=true, so the build needs the .git directory
+        BUILDKIT_CONTEXT_KEEP_GIT_DIR: 1
+    environment:
+      SERVER_NAME: ":80"
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/app
