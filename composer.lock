@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "406cf535aa7bf86a23002d290256b68f",
+    "content-hash": "a5a9bc30bf3f2a75901b0386c2377ca0",
     "packages": [
         {
             "name": "doctrine/collections",
@@ -4119,6 +4119,49 @@
             },
             "time": "2026-11-28T17:47:43+00:00",
             "published-time": "2026-11-28T17:48:41+00:00"
+        },
+        {
+            "name": "open-solid/archon-bundle",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/open-solid/archon-bundle.git",
+                "reference": "81c0893a88f524a892f555a12942ad214cc6cca9"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/open-solid/archon-bundle/zipball/81c0893a88f524a892f555a12942ad214cc6cca9",
+                "reference": "81c0893a88f524a892f555a12942ad214cc6cca9",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2",
+                "symfony/framework-bundle": "^7.4 || ^8.0"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "phpstan/phpstan": "^2.4",
+                "phpunit/phpunit": "^13.5",
+                "symfony/console": "^7.4 || ^8.0",
+                "symfony/expression-language": "^7.4 || ^8.0"
+            },
+            "type": "symfony-bundle",
+            "autoload": {
+                "psr-4": {
+                    "OpenSolid\\ArchonBundle\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Architectural boundary checks for Symfony applications",
+            "support": {
+                "issues": "https://github.com/open-solid/archon-bundle/issues",
+                "source": "https://github.com/open-solid/archon-bundle/tree/v0.1.0"
+            },
+            "time": "2026-12-10T23:53:44+00:00",
+            "published-time": "2026-12-14T01:27:31+00:00"
         },
         {
             "name": "phar-io/manifest",

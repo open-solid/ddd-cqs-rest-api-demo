@@ -22,6 +22,9 @@
             "src/Repository/.gitignore"
         ]
     },
+    "open-solid/archon-bundle": {
+        "version": "v0.1.0"
+    },
     "open-solid/core": {
         "version": "v0.3.1"
     },
