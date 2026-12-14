@@ -1,4 +1,4 @@
-# DDD demo
+# ddd-cqs-rest-api-demo
 
 This project is a demo of the [OpenSolid](https://github.com/open-solid/core)
 approach on Symfony: a modular architecture with DDD building blocks.
