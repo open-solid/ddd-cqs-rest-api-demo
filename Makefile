@@ -1,0 +1,37 @@
+.DEFAULT_GOAL := help
+.PHONY: help build up down restart ps logs sh console cc version
+
+DC  = docker compose
+PHP = $(DC) exec php
+
+help: ## Show this help
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+
+build: ## Build the FrankenPHP image (from PR #2636)
+	$(DC) build
+
+up: ## Start the app (http://localhost:8080)
+	$(DC) up -d --wait
+
+down: ## Stop the app
+	$(DC) down
+
+restart: down up ## Restart the app
+
+ps: ## Show the containers
+	$(DC) ps
+
+logs: ## Follow the logs
+	$(DC) logs -f
+
+sh: ## Open a shell in the php container
+	$(PHP) bash
+
+console: ## Run a Symfony command: make console c="about"
+	$(PHP) php bin/console $(c)
+
+cc: ## Clear the Symfony cache
+	$(PHP) php bin/console cache:clear
+
+version: ## Show the FrankenPHP version
+	$(PHP) frankenphp version

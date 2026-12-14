@@ -4,8 +4,105 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cc6f5e8af3b4a6e6e943027831bb3dc0",
+    "content-hash": "043b966f3e70f309b7c6cfacc9e95b37",
     "packages": [
+        {
+            "name": "open-solid/bus",
+            "version": "v1.1.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/open-solid/bus.git",
+                "reference": "15296101844f7bd8f48fdc4cde3b7227ba778088"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/open-solid/bus/zipball/15296101844f7bd8f48fdc4cde3b7227ba778088",
+                "reference": "15296101844f7bd8f48fdc4cde3b7227ba778088",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2",
+                "psr/container": "^2.0",
+                "psr/log": "^3.0",
+                "symfony/service-contracts": "^3.4"
+            },
+            "require-dev": {
+                "doctrine/orm": "^3.1",
+                "friendsofphp/php-cs-fixer": "^3.54",
+                "phpunit/phpunit": "^10.0",
+                "symfony/dependency-injection": "^7.1",
+                "yceruto/decorator": "^1.3"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "OpenSolid\\Bus\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Yonel Ceruto",
+                    "email": "open@yceruto.dev"
+                }
+            ],
+            "description": "Simple Bus Component",
+            "support": {
+                "issues": "https://github.com/open-solid/bus/issues",
+                "source": "https://github.com/open-solid/bus/tree/v1.1.5"
+            },
+            "time": "2026-10-09T13:50:39+00:00",
+            "published-time": "2026-10-09T13:51:13+00:00"
+        },
+        {
+            "name": "open-solid/core",
+            "version": "v0.3.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/open-solid/core.git",
+                "reference": "a5cd728f381a9f18167e62705bf672becb504d55"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/open-solid/core/zipball/a5cd728f381a9f18167e62705bf672becb504d55",
+                "reference": "a5cd728f381a9f18167e62705bf672becb504d55",
+                "shasum": ""
+            },
+            "require": {
+                "open-solid/bus": "^1.1",
+                "php": ">=8.4",
+                "symfony/uid": "^7.0|^8.0"
+            },
+            "require-dev": {
+                "doctrine/doctrine-bundle": "^3.1",
+                "doctrine/orm": "^3.5",
+                "friendsofphp/php-cs-fixer": "^3.91",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^12.5",
+                "symfony/framework-bundle": "^8.0",
+                "symfony/messenger": "^8.0"
+            },
+            "type": "symfony-bundle",
+            "autoload": {
+                "psr-4": {
+                    "OpenSolid\\Core\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Building Blocks for Modular Architecture with Symfony",
+            "support": {
+                "issues": "https://github.com/open-solid/core/issues",
+                "source": "https://github.com/open-solid/core/tree/v0.3.1"
+            },
+            "time": "2026-04-07T11:27:39+00:00",
+            "published-time": "2026-04-07T11:28:56+00:00"
+        },
         {
             "name": "psr/cache",
             "version": "3.0.0",
@@ -2434,6 +2531,91 @@
             ],
             "time": "2026-12-09T11:01:32+00:00",
             "published-time": "2026-12-10T12:19:27+00:00"
+        },
+        {
+            "name": "symfony/uid",
+            "version": "v8.2.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/uid.git",
+                "reference": "980a866e9a9c5259235525251f1a427d102e4359"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/uid/zipball/980a866e9a9c5259235525251f1a427d102e4359",
+                "reference": "980a866e9a9c5259235525251f1a427d102e4359",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4.1"
+            },
+            "conflict": {
+                "symfony/console": "<8.2",
+                "symfony/dependency-injection": "<8.1"
+            },
+            "require-dev": {
+                "symfony/config": "^7.4|^8.0",
+                "symfony/console": "^8.2",
+                "symfony/dependency-injection": "^8.1",
+                "symfony/http-kernel": "^7.4|^8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\Uid\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Grégoire Pineau",
+                    "email": "lyrixx@lyrixx.info"
+                },
+                {
+                    "name": "Nicolas Grekas",
+                    "email": "p@tchwork.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Provides an object-oriented API to generate and represent UIDs",
+            "homepage": "https://symfony.com",
+            "keywords": [
+                "UID",
+                "ulid",
+                "uuid"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/uid/tree/v8.2.1"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-05T09:25:43+00:00",
+            "published-time": "2026-12-10T12:19:39+00:00"
         },
         {
             "name": "symfony/var-dumper",
