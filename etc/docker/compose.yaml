@@ -1,9 +1,9 @@
-name: ddd
+name: app
 
 services:
   # Build-only service: the base image. The php service builds on top of it.
   frankenphp:
-    image: ddd-frankenphp:pr-2636
+    image: app-frankenphp:pr-2636
     profiles: [build]
     build:
       # FrankenPHP built from source at the head commit of https://github.com/php/frankenphp/pull/2636
@@ -19,7 +19,7 @@ services:
         BUILDKIT_CONTEXT_KEEP_GIT_DIR: 1
 
   php:
-    image: ddd-php:pr-2636
+    image: app-php:pr-2636
     build:
       context: .
       additional_contexts:
