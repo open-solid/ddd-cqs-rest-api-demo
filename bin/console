@@ -1,8 +1,9 @@
 #!/usr/bin/env php
 <?php
 
-use App\Kernel;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 
 if (!is_dir(dirname(__DIR__).'/vendor')) {
     throw new LogicException('Dependencies are missing. Try running "composer install".');
@@ -14,8 +15,23 @@ if (!is_file(dirname(__DIR__).'/vendor/autoload_runtime.php')) {
 
 require_once dirname(__DIR__).'/vendor/autoload_runtime.php';
 
-return function (array $context) {
-    $kernel = new Kernel($context['APP_ENV'], (bool) $context['APP_DEBUG']);
+// The --kernel (-k) option selects the kernel context. The default is the APP_CONTEXT value.
+return static function (InputInterface $input, array $context): Application {
+    $environment = $context['APP_ENV'] ?? null;
+    $default = $context['APP_CONTEXT'] ?? null;
 
-    return new Application($kernel);
+    if (!is_string($environment) || !is_string($default)) {
+        throw new LogicException('The "APP_ENV" and "APP_CONTEXT" values of the runtime context must be strings.');
+    }
+
+    $kernelContext = $input->getParameterOption(['--kernel', '-k'], $default);
+
+    if (!is_string($kernelContext)) {
+        throw new LogicException('The value of the "--kernel" option must be a string.');
+    }
+
+    $application = new Application(new Kernel($environment, (bool) ($context['APP_DEBUG'] ?? false), $kernelContext));
+    $application->getDefinition()->addOption(new InputOption('--kernel', '-k', InputOption::VALUE_REQUIRED, 'The kernel context', $default));
+
+    return $application;
 };

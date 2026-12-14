@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../../config/schema.json
+
+# The OpenAPI document of the api context: the bundle scans the classes of context/api/src.
+openapi:
+    default_path: '%kernel.context_dir%/src/'
+    paths:
+        - '%kernel.context_dir%/config/openapi/api.yaml'

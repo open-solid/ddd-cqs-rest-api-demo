@@ -42,7 +42,7 @@ class Product
         }
 
         $this->price = $price;
-        $this->pushDomainEvent(new ProductPriceChanged($this->id->value, $price->amount, $price->currency));
+        $this->pushDomainEvent(new ProductPriceChanged($this->id->value, $price->amount, $price->currency->value));
     }
 
     private function __construct(CreateProductProps $props)

@@ -2,13 +2,25 @@
 
 namespace App\Store\Product\Application\Product\Search;
 
-use App\Store\Product\Domain\Model\Product;
+use App\Shared\Core\Domain\Model\CurrencyCode;
+use App\Shared\Core\Domain\Model\Pagination;
+use App\Shared\Core\Domain\Model\SearchTerm;
 use OpenSolid\Core\Application\Query\Message\Query;
-use OpenSolid\Core\Domain\Repository\Collection;
+use OpenSolid\Core\Domain\Repository\Paginator;
 
 /**
- * @extends Query<Collection<int, Product>>
+ * @extends Query<Paginator<ProductListItem>>
  */
 final readonly class SearchProducts extends Query
 {
+    /**
+     * @param SearchTerm|null   $search   a part of the product name, or null for all names
+     * @param CurrencyCode|null $currency the currency of the price, or null for all currencies
+     */
+    public function __construct(
+        public Pagination $pagination = new Pagination(),
+        public ?SearchTerm $search = null,
+        public ?CurrencyCode $currency = null,
+    ) {
+    }
 }

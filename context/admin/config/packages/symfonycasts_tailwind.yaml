@@ -1,0 +1,4 @@
+symfonycasts_tailwind:
+    binary_version: 'v4.3.5'
+    input_css:
+        - '%kernel.context_dir%/assets/styles/app.css'

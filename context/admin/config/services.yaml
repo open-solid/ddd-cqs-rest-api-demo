@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# The services of the admin context only. config/services.yaml has the services of all contexts.
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    Admin\:
+        resource: '../src/'

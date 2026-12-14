@@ -2,11 +2,11 @@
 
 namespace App\Store\Product\Application\Product\Search;
 
-use App\Store\Product\Domain\Model\Product;
 use App\Store\Product\Domain\Repository\ProductRepository;
 use Doctrine\Common\Collections\Criteria;
 use OpenSolid\Core\Application\Query\Handler\Attribute\AsQueryHandler;
-use OpenSolid\Core\Domain\Repository\Collection;
+use OpenSolid\Core\Domain\Repository\Paginator;
+use OpenSolid\Core\Domain\Repository\SelectablePaginator;
 
 #[AsQueryHandler]
 final readonly class SearchProductsHandler
@@ -17,10 +17,25 @@ final readonly class SearchProductsHandler
     }
 
     /**
-     * @return Collection<int, Product>
+     * @return Paginator<ProductListItem>
      */
-    public function __invoke(SearchProducts $query): Collection
+    public function __invoke(SearchProducts $query): Paginator
     {
-        return $this->products->search(Criteria::create());
+        $criteria = Criteria::create()->orderBy(['name' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending]);
+
+        if (null !== $query->search) {
+            $criteria->andWhere(Criteria::expr()->contains('name', $query->search->value));
+        }
+
+        if (null !== $query->currency) {
+            $criteria->andWhere(Criteria::expr()->in('price.currency', [$query->currency]));
+        }
+
+        return new SelectablePaginator(
+            $this->products->search($criteria),
+            $query->pagination->page,
+            $query->pagination->size,
+            ProductListItem::from(...),
+        );
     }
 }

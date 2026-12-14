@@ -1,8 +1,12 @@
 .DEFAULT_GOAL := help
-.PHONY: help start install build up down restart ps logs sh console cc db-update test stan version
+
+.PHONY: help start install build up down restart ps logs sh console cc db-update phem check test stan version
 
 DC  = docker compose -f etc/docker/compose.yaml
-PHP = $(DC) exec php
+PHP = $(DC) exec admin
+
+# The kernel context of the console commands: admin or api.
+k ?= admin
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -15,8 +19,8 @@ install: ## Install the PHP dependencies
 build: ## Build the images (FrankenPHP from PR #2636, plus mbstring and Composer)
 	$(DC) build
 
-up: ## Start the app (http://localhost:8080)
-	$(DC) up -d --wait
+up: ## Start the apps: admin (http://admin.store.localhost) and api (http://api.store.localhost)
+	$(DC) up -d --wait --remove-orphans
 
 down: ## Stop the app
 	$(DC) down
@@ -29,20 +33,26 @@ ps: ## Show the containers
 logs: ## Follow the logs
 	$(DC) logs -f
 
-sh: ## Open a shell in the php container
+sh: ## Open a shell in the admin container
 	$(PHP) bash
 
-console: ## Run a Symfony command: make console c="about"
-	$(PHP) php bin/console $(c)
+console: ## Run a Symfony command in a kernel context: make console c="about" k=api
+	$(PHP) php bin/console $(c) --kernel $(k)
 
-cc: ## Clear the Symfony cache
-	$(PHP) php bin/console cache:clear
+cc: ## Clear the Symfony cache of a kernel context: make cc k=api
+	$(PHP) php bin/console cache:clear --kernel $(k)
 
 db-update: ## Update the database schema from the entity mappings
 	$(PHP) mkdir -p var/data
 	$(PHP) php bin/console doctrine:schema:update --force
 
-test: ## Run the tests: make test a="--filter ProductTest"
+phem: ## Compile the .phem files of the admin context to var/phem
+	$(PHP) vendor/bin/phemc build context/admin/src
+
+check: ## Check the .phem files of the admin context
+	$(PHP) vendor/bin/phemc check context/admin/src
+
+test: phem ## Compile the .phem files and run the tests: make test a="--filter ProductTest"
 	$(PHP) php bin/phpunit $(a)
 
 stan: ## Run PHPStan

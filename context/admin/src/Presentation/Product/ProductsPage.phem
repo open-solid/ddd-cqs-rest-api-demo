@@ -1,0 +1,91 @@
+<?phem
+
+namespace Admin\Presentation\Product;
+
+use Phem\Attribute\{Page, State, Url};
+use Phem\Node;
+use Phem\Ui\Select;
+
+use function Admin\Presentation\Layout\AdminLayout;
+use function Phem\Ui\{Button, Input, SelectIcon, SelectItem, SelectItemIndicator, SelectItemText, SelectLabel, SelectList, SelectPopup, SelectTrigger, SelectValue};
+
+/**
+ * The product list of the admin. The search, the filter and the page number are in the URL,
+ * so a link opens the same view. The list under them has no state: it asks for the products
+ * again in each render.
+ */
+#[Page('/products')]
+final class ProductsPage
+{
+    /** The currencies of the filter. */
+    public const array CURRENCIES = ['USD', 'EUR', 'GBP'];
+
+    #[State, Url(as: 'q')] public string $query = '';
+
+    #[State, Url] public string $currency = '';
+
+    #[State, Url(history: true)] public int $page = 1;
+
+    /**
+     * A change of the search or of the filter: the page number of the old list has no meaning in
+     * the new list.
+     */
+    public function firstPage(): void
+    {
+        $this->page = 1;
+    }
+
+    public function goTo(int $page): void
+    {
+        $this->page = max(1, $page);
+    }
+
+    public function clear(): void
+    {
+        $this->query = '';
+        $this->currency = '';
+        $this->page = 1;
+    }
+
+    public function render(): Node
+    {
+        $currencies = self::CURRENCIES;
+        $filtered = '' !== trim($this->query) || '' !== $this->currency;
+
+        return (
+            <AdminLayout title="Products" active="products">
+                <div role="search" aria-label="Filter the products" className="flex flex-wrap items-end gap-3">
+                    <label className="flex flex-col items-start gap-1 text-sm font-bold">
+                        Search
+                        <Input type="search" phem:bind={{ query }} onInput={{ firstPage }} phem:debounce={{ 250 }} placeholder="Product name" autocomplete="off" className="w-64" />
+                    </label>
+                    <Select id="currency" phem:bind={{ currency }} onChange={{ firstPage }} sideOffset={{ 4 }}>
+                        <SelectLabel>Currency</SelectLabel>
+                        <SelectTrigger>
+                            <SelectValue placeholder="All" />
+                            <SelectIcon />
+                        </SelectTrigger>
+                        <SelectPopup>
+                            <SelectList>
+                                <SelectItem value="">
+                                    <SelectItemIndicator />
+                                    <SelectItemText>All</SelectItemText>
+                                </SelectItem>
+                                {% for code in currencies %}
+                                    <SelectItem key={{ code }} value={{ code }}>
+                                        <SelectItemIndicator />
+                                        <SelectItemText>{{ code }}</SelectItemText>
+                                    </SelectItem>
+                                {% endfor %}
+                            </SelectList>
+                        </SelectPopup>
+                    </Select>
+                    {% if filtered %}
+                        <Button onClick={{ clear }}>Clear filters</Button>
+                    {% endif %}
+                </div>
+                <ProductList search={{ query }} currency={{ currency }} page={{ page }} onPage={{ goTo }} />
+            </AdminLayout>
+        );
+    }
+}

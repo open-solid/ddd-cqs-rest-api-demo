@@ -1,0 +1,21 @@
+<?phem
+
+namespace Admin\Presentation\Dashboard;
+
+use Phem\Attribute\Page;
+use Phem\Node;
+
+use function Admin\Presentation\Layout\AdminLayout;
+
+/**
+ * The first page of the admin. It has no data yet.
+ */
+#[Page('/')]
+function DashboardPage(): Node
+{
+    return (
+        <AdminLayout title="Dashboard" active="dashboard">
+            <p className="text-sm text-muted-foreground">Welcome to the admin. Select an item in the menu.</p>
+        </AdminLayout>
+    );
+}

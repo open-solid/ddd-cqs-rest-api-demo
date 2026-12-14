@@ -15,12 +15,4 @@ final class InvalidProductPriceTest extends TestCase
         self::assertInstanceOf(InvariantViolation::class, $error);
         self::assertSame('The price amount cannot be negative.', $error->getMessage());
     }
-
-    public function testInvalidCurrency(): void
-    {
-        $error = InvalidProductPrice::invalidCurrency('usd');
-
-        self::assertInstanceOf(InvariantViolation::class, $error);
-        self::assertSame('The currency "usd" is not a valid ISO 4217 code.', $error->getMessage());
-    }
 }

@@ -1,0 +1,7 @@
+# The fixed parts of the OpenAPI document of the api context. The bundle adds the paths and the
+# schemas from the classes of context/api/src.
+openapi: 3.1.0
+info:
+    title: Store API
+    description: The API of the store.
+    version: 1.0.0

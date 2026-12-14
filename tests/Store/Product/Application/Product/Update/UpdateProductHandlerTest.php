@@ -2,6 +2,7 @@
 
 namespace App\Tests\Store\Product\Application\Product\Update;
 
+use App\Shared\Core\Domain\Model\CurrencyCode;
 use App\Store\Product\Application\Product\Find\ProductFinder;
 use App\Store\Product\Application\Product\Update\UpdateProduct;
 use App\Store\Product\Application\Product\Update\UpdateProductHandler;
@@ -22,7 +23,7 @@ final class UpdateProductHandlerTest extends TestCase
         $product = ProductMother::create(name: 'Keyboard', amount: 4999, currency: 'USD');
         $handler = new UpdateProductHandler(new ProductFinder(new InMemoryProductRepository($product)));
         $name = new ProductName('Mouse');
-        $price = new ProductPrice(1999, 'EUR');
+        $price = new ProductPrice(1999, new CurrencyCode('EUR'));
 
         $result = $handler(new UpdateProduct($product->id, $name, $price));
 
@@ -40,7 +41,7 @@ final class UpdateProductHandlerTest extends TestCase
         $product = ProductMother::create(name: 'Keyboard', amount: 4999, currency: 'USD');
         $handler = new UpdateProductHandler(new ProductFinder(new InMemoryProductRepository($product)));
 
-        $handler(new UpdateProduct($product->id, new ProductName('Keyboard'), new ProductPrice(1999, 'USD')));
+        $handler(new UpdateProduct($product->id, new ProductName('Keyboard'), new ProductPrice(1999, new CurrencyCode('USD'))));
 
         $events = $product->pullDomainEvents();
         self::assertCount(1, $events);
@@ -52,7 +53,7 @@ final class UpdateProductHandlerTest extends TestCase
         $product = ProductMother::create(name: 'Keyboard', amount: 4999, currency: 'USD');
         $handler = new UpdateProductHandler(new ProductFinder(new InMemoryProductRepository($product)));
 
-        $handler(new UpdateProduct($product->id, new ProductName('Keyboard'), new ProductPrice(4999, 'USD')));
+        $handler(new UpdateProduct($product->id, new ProductName('Keyboard'), new ProductPrice(4999, new CurrencyCode('USD'))));
 
         self::assertSame([], $product->pullDomainEvents());
     }
@@ -64,7 +65,7 @@ final class UpdateProductHandlerTest extends TestCase
         $id = ProductId::generate();
 
         try {
-            $handler(new UpdateProduct($id, new ProductName('Mouse'), new ProductPrice(1999, 'EUR')));
+            $handler(new UpdateProduct($id, new ProductName('Mouse'), new ProductPrice(1999, new CurrencyCode('EUR'))));
             self::fail('The handler updated a product that does not exist.');
         } catch (ProductNotFound $error) {
             self::assertEquals(ProductNotFound::withId($id), $error);

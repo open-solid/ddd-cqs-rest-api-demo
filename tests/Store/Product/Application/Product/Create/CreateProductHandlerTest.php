@@ -2,6 +2,7 @@
 
 namespace App\Tests\Store\Product\Application\Product\Create;
 
+use App\Shared\Core\Domain\Model\CurrencyCode;
 use App\Store\Product\Application\Product\Create\CreateProduct;
 use App\Store\Product\Application\Product\Create\CreateProductHandler;
 use App\Store\Product\Domain\Event\ProductCreated;
@@ -17,7 +18,7 @@ final class CreateProductHandlerTest extends TestCase
         $products = new InMemoryProductRepository();
         $handler = new CreateProductHandler($products);
         $name = new ProductName('Keyboard');
-        $price = new ProductPrice(4999, 'USD');
+        $price = new ProductPrice(4999, new CurrencyCode('USD'));
 
         $product = $handler(new CreateProduct($name, $price));
 
@@ -29,7 +30,7 @@ final class CreateProductHandlerTest extends TestCase
     public function testGivesEachProductADifferentId(): void
     {
         $handler = new CreateProductHandler(new InMemoryProductRepository());
-        $command = new CreateProduct(new ProductName('Keyboard'), new ProductPrice(4999, 'USD'));
+        $command = new CreateProduct(new ProductName('Keyboard'), new ProductPrice(4999, new CurrencyCode('USD')));
 
         self::assertFalse($handler($command)->id->equals($handler($command)->id));
     }
@@ -38,7 +39,7 @@ final class CreateProductHandlerTest extends TestCase
     {
         $handler = new CreateProductHandler(new InMemoryProductRepository());
 
-        $product = $handler(new CreateProduct(new ProductName('Keyboard'), new ProductPrice(4999, 'USD')));
+        $product = $handler(new CreateProduct(new ProductName('Keyboard'), new ProductPrice(4999, new CurrencyCode('USD'))));
 
         $events = $product->pullDomainEvents();
         self::assertCount(1, $events);

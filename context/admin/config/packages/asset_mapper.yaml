@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../config/schema.json
+asset_mapper:
+    # The assets of the admin context.
+    paths:
+        - context/admin/assets/
+    importmap_path: '%kernel.context_dir%/importmap.php'
+    vendor_dir: '%kernel.context_dir%/assets/vendor'
+    metadata_dir: '%kernel.project_dir%/var/assets'
+    minimum_release_age: 604800

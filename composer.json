@@ -10,13 +10,18 @@
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/orm": "^3.8",
         "open-solid/core": "*",
+        "open-solid/open-api-bundle": "^0.5.0",
+        "phem/phem": "^0.26.0",
+        "symfony/asset": "8.2.*",
+        "symfony/asset-mapper": "8.2.*",
         "symfony/console": "8.2.*",
         "symfony/dotenv": "8.2.*",
         "symfony/flex": "^2",
         "symfony/framework-bundle": "8.2.*",
         "symfony/runtime": "8.2.*",
         "symfony/uid": "8.2.*",
-        "symfony/yaml": "8.2.*"
+        "symfony/yaml": "8.2.*",
+        "symfonycasts/tailwind-bundle": "^1.0"
     },
     "require-dev": {
         "dama/doctrine-test-bundle": "^8.8",
@@ -34,12 +39,19 @@
         "sort-packages": true
     },
     "autoload": {
+        "classmap": [
+            "context/Kernel.php"
+        ],
         "psr-4": {
+            "Admin\\": "context/admin/src/",
+            "Api\\": "context/api/src/",
             "App\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
+            "Admin\\Tests\\": "tests/context/admin/",
+            "Api\\Tests\\": "tests/context/api/",
             "App\\Tests\\": "tests/"
         }
     },
@@ -58,7 +70,8 @@
     "scripts": {
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
-            "assets:install %PUBLIC_DIR%": "symfony-cmd"
+            "assets:install %PUBLIC_DIR%": "symfony-cmd",
+            "importmap:install": "symfony-cmd"
         },
         "post-install-cmd": [
             "@auto-scripts"
@@ -72,7 +85,7 @@
     },
     "extra": {
         "symfony": {
-            "allow-contrib": false,
+            "allow-contrib": "true",
             "require": "8.2.*"
         }
     }

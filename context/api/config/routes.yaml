@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../../vendor/symfony/routing/Loader/schema/routing.schema.json
+
+# The routes of the api context only: the classes of context/api/src/Presentation with a route
+# attribute. The PSR-4 import gives each class to the route loader of OpenApiBundle, which reads
+# the #[Get], #[Post] and other route attributes of the bundle.
+controllers:
+    resource:
+        path: ../src/Presentation/
+        namespace: Api\Presentation
+    type: attribute
+
+# The Swagger UI (/) and the OpenAPI document (/openapi.json and /openapi.yaml).
+openapi:
+    resource: '@OpenApiBundle/config/routes.php'

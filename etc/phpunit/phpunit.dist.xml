@@ -30,6 +30,7 @@
     >
         <include>
             <directory>../../src</directory>
+            <directory>../../context</directory>
         </include>
 
         <deprecationTrigger>

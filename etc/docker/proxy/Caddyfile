@@ -1,0 +1,13 @@
+# The proxy: it sends each subdomain to the server of its context.
+{
+	auto_https off
+	admin off
+}
+
+http://admin.store.localhost {
+	reverse_proxy admin:80
+}
+
+http://api.store.localhost {
+	reverse_proxy api:80
+}

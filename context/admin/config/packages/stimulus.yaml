@@ -1,0 +1,4 @@
+stimulus:
+    controller_paths:
+        - '%kernel.context_dir%/assets/controllers'
+    controllers_json: '%kernel.context_dir%/assets/controllers.json'

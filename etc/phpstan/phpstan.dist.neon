@@ -1,10 +1,14 @@
 parameters:
     level: max
     paths:
+        - ../../bin/worker.php
         - ../../config
+        - ../../context
         - ../../public
         - ../../src
         - ../../tests
     excludePaths:
         - ../../config/reference.php
+    scanFiles:
+        - stubs/frankenphp.php
     tmpDir: ../../var/cache/phpstan

@@ -18,7 +18,22 @@ services:
         # go build uses -buildvcs=true, so the build needs the .git directory
         BUILDKIT_CONTEXT_KEEP_GIT_DIR: 1
 
-  php:
+  # The proxy: one subdomain for each context, on port 80 (etc/docker/proxy/Caddyfile).
+  # A .localhost name points to the local computer, so /etc/hosts needs no entry.
+  proxy:
+    image: caddy:2-alpine
+    depends_on: [admin, api]
+    ports:
+      - "80:80"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      default:
+        # The containers can also use the subdomains.
+        aliases: [admin.store.localhost, api.store.localhost]
+
+  # The admin context: the backoffice with Phem (http://admin.store.localhost or http://localhost:8080).
+  admin: &app
     image: app-php:pr-2636
     build:
       context: .
@@ -26,7 +41,32 @@ services:
         frankenphp: service:frankenphp
     environment:
       SERVER_NAME: ":80"
+      APP_CONTEXT: admin
+      # The background workers of the admin context: bin/worker.php runs the service that has the
+      # name of the worker (context/admin/src/Infrastructure/Worker).
+      FRANKENPHP_CONFIG: |
+        # Compiles the .phem files to var/phem, and compiles them again when you save them.
+        worker {
+          file /app/bin/worker.php
+          name phemc
+          background
+        }
+        # Builds the CSS with Tailwind, and builds it again when a source changes.
+        worker {
+          file /app/bin/worker.php
+          name tailwind
+          background
+        }
     ports:
       - "8080:80"
     volumes:
       - ../../:/app
+
+  # The api context (http://api.store.localhost or http://localhost:8081).
+  api:
+    <<: *app
+    environment:
+      SERVER_NAME: ":80"
+      APP_CONTEXT: api
+    ports:
+      - "8081:80"

@@ -2,6 +2,7 @@
 
 namespace App\Tests\Store\Product\Domain\Model;
 
+use App\Shared\Core\Domain\Model\CurrencyCode;
 use App\Store\Product\Domain\Error\InvalidProductPrice;
 use App\Store\Product\Domain\Model\ProductPrice;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -11,15 +12,15 @@ final class ProductPriceTest extends TestCase
 {
     public function testHoldsTheAmountAndTheCurrency(): void
     {
-        $price = new ProductPrice(4999, 'USD');
+        $price = new ProductPrice(4999, new CurrencyCode('USD'));
 
         self::assertSame(4999, $price->amount);
-        self::assertSame('USD', $price->currency);
+        self::assertSame('USD', $price->currency->value);
     }
 
     public function testAcceptsAZeroAmount(): void
     {
-        self::assertSame(0, new ProductPrice(0, 'USD')->amount);
+        self::assertSame(0, new ProductPrice(0, new CurrencyCode('USD'))->amount);
     }
 
     #[DataProvider('negativeAmounts')]
@@ -27,7 +28,7 @@ final class ProductPriceTest extends TestCase
     {
         $this->expectExceptionObject(InvalidProductPrice::negativeAmount());
 
-        new ProductPrice($amount, 'USD');
+        new ProductPrice($amount, new CurrencyCode('USD'));
     }
 
     /**
@@ -40,47 +41,15 @@ final class ProductPriceTest extends TestCase
         yield 'minimum integer' => [\PHP_INT_MIN];
     }
 
-    public function testChecksTheAmountBeforeTheCurrency(): void
-    {
-        $this->expectExceptionObject(InvalidProductPrice::negativeAmount());
-
-        new ProductPrice(-1, 'usd');
-    }
-
-    #[DataProvider('invalidCurrencies')]
-    public function testRejectsAnInvalidCurrency(string $currency): void
-    {
-        $this->expectExceptionObject(InvalidProductPrice::invalidCurrency($currency));
-
-        new ProductPrice(4999, $currency);
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function invalidCurrencies(): iterable
-    {
-        yield 'empty' => [''];
-        yield 'lowercase' => ['usd'];
-        yield 'too short' => ['US'];
-        yield 'too long' => ['USDT'];
-        yield 'digits' => ['US1'];
-        yield 'trailing newline' => ["USD\n"];
-        yield 'leading space' => [' USD'];
-        yield 'mixed case' => ['Usd'];
-        yield 'non-ASCII letters' => ['ÑÑÑ'];
-        yield 'symbol' => ['$'];
-    }
-
     public function testEqualsAPriceWithTheSameAmountAndCurrency(): void
     {
-        self::assertTrue(new ProductPrice(4999, 'USD')->equals(new ProductPrice(4999, 'USD')));
+        self::assertTrue(new ProductPrice(4999, new CurrencyCode('USD'))->equals(new ProductPrice(4999, new CurrencyCode('USD'))));
     }
 
     #[DataProvider('differentPrices')]
     public function testDoesNotEqualADifferentPrice(ProductPrice $other): void
     {
-        self::assertFalse(new ProductPrice(4999, 'USD')->equals($other));
+        self::assertFalse(new ProductPrice(4999, new CurrencyCode('USD'))->equals($other));
     }
 
     /**
@@ -88,7 +57,7 @@ final class ProductPriceTest extends TestCase
      */
     public static function differentPrices(): iterable
     {
-        yield 'different amount' => [new ProductPrice(5999, 'USD')];
-        yield 'different currency' => [new ProductPrice(4999, 'EUR')];
+        yield 'different amount' => [new ProductPrice(5999, new CurrencyCode('USD'))];
+        yield 'different currency' => [new ProductPrice(4999, new CurrencyCode('EUR'))];
     }
 }

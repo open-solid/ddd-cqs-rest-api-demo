@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../vendor/symfony/routing/Loader/schema/routing.schema.json
+
+# The routes of the admin context only: the classes of context/admin/src with a route attribute.
+controllers:
+    resource: routing.controllers

@@ -2,6 +2,7 @@
 
 namespace App\Tests\Store\Product\Domain\Model;
 
+use App\Shared\Core\Domain\Model\CurrencyCode;
 use App\Store\Product\Domain\Model\Product;
 use App\Store\Product\Domain\Model\ProductId;
 use App\Store\Product\Domain\Model\ProductName;
@@ -26,7 +27,7 @@ final class ProductMother
         $product = Product::create(new CreateProductProps(
             $id ?? ProductId::generate(),
             new ProductName($name),
-            new ProductPrice($amount, $currency),
+            new ProductPrice($amount, new CurrencyCode($currency)),
         ));
 
         if ($pullEvents) {

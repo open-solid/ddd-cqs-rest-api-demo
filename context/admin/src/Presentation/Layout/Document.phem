@@ -1,0 +1,30 @@
+<?phem
+
+namespace Admin\Presentation\Layout;
+
+use Phem\Attribute\Component;
+use Phem\{Head, Html, Node, Root};
+
+/**
+ * The HTML document of each admin page.
+ */
+#[Component]
+function Document(string $title, Html $children): Node
+{
+    return (
+        <html lang="en">
+            <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <Head>
+                    <title>{{ title }}</title>
+                </Head>
+                {{ head() }}
+                {{ importmap('app') }}
+            </head>
+            <body className="min-h-screen bg-background text-foreground antialiased">
+                <Root>{{ children }}</Root>
+            </body>
+        </html>
+    );
+}

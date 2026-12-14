@@ -2,6 +2,7 @@
 
 namespace App\Tests\Store\Product\Domain\Model;
 
+use App\Shared\Core\Domain\Model\CurrencyCode;
 use App\Store\Product\Domain\Error\InvalidProductName;
 use App\Store\Product\Domain\Error\InvalidProductPrice;
 use App\Store\Product\Domain\Event\ProductCreated;
@@ -20,7 +21,7 @@ final class ProductTest extends TestCase
     {
         $id = ProductId::generate();
         $name = new ProductName('Keyboard');
-        $price = new ProductPrice(4999, 'USD');
+        $price = new ProductPrice(4999, new CurrencyCode('USD'));
 
         $before = new \DateTimeImmutable();
         $product = Product::create(new CreateProductProps($id, $name, $price));
@@ -103,7 +104,7 @@ final class ProductTest extends TestCase
         $price = $product->price;
 
         try {
-            $product->changePrice(new ProductPrice(-1, 'USD'));
+            $product->changePrice(new ProductPrice(-1, new CurrencyCode('USD')));
             self::fail('The product accepted a negative price.');
         } catch (InvalidProductPrice $error) {
             self::assertEquals(InvalidProductPrice::negativeAmount(), $error);
@@ -116,7 +117,7 @@ final class ProductTest extends TestCase
     public function testChangePriceChangesThePriceAndRecordsProductPriceChanged(): void
     {
         $product = ProductMother::create(amount: 4999, currency: 'USD');
-        $price = new ProductPrice(5999, 'EUR');
+        $price = new ProductPrice(5999, new CurrencyCode('EUR'));
 
         $product->changePrice($price);
 
@@ -134,7 +135,7 @@ final class ProductTest extends TestCase
         $product = ProductMother::create(amount: 4999, currency: 'USD');
         $price = $product->price;
 
-        $product->changePrice(new ProductPrice(4999, 'USD'));
+        $product->changePrice(new ProductPrice(4999, new CurrencyCode('USD')));
 
         self::assertSame($price, $product->price);
         self::assertSame([], $product->pullDomainEvents());

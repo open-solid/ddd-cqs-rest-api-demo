@@ -20,3 +20,8 @@
 ###< phpunit/phpunit ###
 
 /etc/phpstan/phpstan.neon
+
+###> symfony/asset-mapper ###
+/public/assets/
+/context/admin/assets/vendor/
+###< symfony/asset-mapper ###

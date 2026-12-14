@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+/* The logs, the caches and the builds change on each request: a watch must not build again for them. */
+@source not "../../../../var";
+
+/* The Phem UI theme: the colors, the radius and the shadows of the components. */
+@import "../../../../vendor/phem/phem/assets/ui/theme.css";

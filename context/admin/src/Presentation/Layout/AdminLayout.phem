@@ -1,0 +1,49 @@
+<?phem
+
+namespace Admin\Presentation\Layout;
+
+use Phem\Attribute\Component;
+use Phem\{Html, Node};
+
+/**
+ * The layout of each admin page: the menu on the left and the page on the right.
+ *
+ * @param string $active the key of the menu item of the page: 'dashboard' or 'products'
+ */
+#[Component]
+function AdminLayout(string $title, string $active, Html $children): Node
+{
+    $items = [
+        'dashboard' => ['label' => 'Dashboard', 'href' => '/'],
+        'products' => ['label' => 'Products', 'href' => '/products'],
+    ];
+
+    return (
+        <Document title="{{ title }} · Admin">
+            <div className="flex min-h-screen flex-col md:flex-row">
+                <aside className="shrink-0 border-b border-border bg-muted md:w-56 md:border-r md:border-b-0">
+                    <p className="px-6 pt-6 pb-4 text-sm font-bold">Admin</p>
+                    <nav aria-label="Admin" className="px-3 pb-4">
+                        <ul className="flex gap-1 md:flex-col">
+                            {% for key, item in items %}
+                                <li key={{ key }}>
+                                    <a
+                                        href={{ item.href }}
+                                        aria-current={{ key == active ? 'page' : null }}
+                                        className="flex h-control items-center rounded-control px-3 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring aria-[current=page]:bg-primary aria-[current=page]:font-bold aria-[current=page]:text-primary-foreground"
+                                    >
+                                        {{ item.label }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </nav>
+                </aside>
+                <main className="flex min-w-0 flex-1 flex-col gap-6 px-6 py-8 md:px-10">
+                    <h1 className="text-2xl font-bold">{{ title }}</h1>
+                    {{ children }}
+                </main>
+            </div>
+        </Document>
+    );
+}
