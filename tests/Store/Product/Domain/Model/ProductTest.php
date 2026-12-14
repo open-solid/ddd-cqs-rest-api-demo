@@ -2,6 +2,8 @@
 
 namespace App\Tests\Store\Product\Domain\Model;
 
+use App\Store\Product\Domain\Error\InvalidProductName;
+use App\Store\Product\Domain\Error\InvalidProductPrice;
 use App\Store\Product\Domain\Event\ProductCreated;
 use App\Store\Product\Domain\Event\ProductPriceChanged;
 use App\Store\Product\Domain\Event\ProductRenamed;
@@ -76,6 +78,38 @@ final class ProductTest extends TestCase
         $product->rename(new ProductName('Keyboard'));
 
         self::assertSame($name, $product->name);
+        self::assertSame([], $product->pullDomainEvents());
+    }
+
+    public function testAnInvalidNameDoesNotChangeTheProduct(): void
+    {
+        $product = ProductMother::create(name: 'Keyboard');
+        $name = $product->name;
+
+        try {
+            $product->rename(new ProductName(''));
+            self::fail('The product accepted an empty name.');
+        } catch (InvalidProductName $error) {
+            self::assertEquals(InvalidProductName::empty(), $error);
+        }
+
+        self::assertSame($name, $product->name);
+        self::assertSame([], $product->pullDomainEvents());
+    }
+
+    public function testAnInvalidPriceDoesNotChangeTheProduct(): void
+    {
+        $product = ProductMother::create(amount: 4999, currency: 'USD');
+        $price = $product->price;
+
+        try {
+            $product->changePrice(new ProductPrice(-1, 'USD'));
+            self::fail('The product accepted a negative price.');
+        } catch (InvalidProductPrice $error) {
+            self::assertEquals(InvalidProductPrice::negativeAmount(), $error);
+        }
+
+        self::assertSame($price, $product->price);
         self::assertSame([], $product->pullDomainEvents());
     }
 

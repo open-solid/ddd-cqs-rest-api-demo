@@ -23,10 +23,11 @@ final class FindProductHandlerTest extends TestCase
 
     public function testThrowsWhenTheProductDoesNotExist(): void
     {
-        $handler = new FindProductHandler(new ProductFinder(new InMemoryProductRepository()));
+        $handler = new FindProductHandler(new ProductFinder(new InMemoryProductRepository(ProductMother::create())));
+        $id = ProductId::generate();
 
-        $this->expectException(ProductNotFound::class);
+        $this->expectExceptionObject(ProductNotFound::withId($id));
 
-        $handler(new FindProduct(ProductId::generate()));
+        $handler(new FindProduct($id));
     }
 }

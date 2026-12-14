@@ -24,8 +24,7 @@ final class ProductFinderTest extends TestCase
         $finder = new ProductFinder(new InMemoryProductRepository(ProductMother::create()));
         $id = ProductId::generate();
 
-        $this->expectException(ProductNotFound::class);
-        $this->expectExceptionMessage(sprintf('The product "%s" was not found.', $id->value));
+        $this->expectExceptionObject(ProductNotFound::withId($id));
 
         $finder->find($id);
     }

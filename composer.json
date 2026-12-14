@@ -19,6 +19,7 @@
         "symfony/yaml": "8.2.*"
     },
     "require-dev": {
+        "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^13.5"
     },
     "config": {

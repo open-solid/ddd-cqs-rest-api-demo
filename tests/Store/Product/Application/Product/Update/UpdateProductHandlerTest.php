@@ -59,10 +59,19 @@ final class UpdateProductHandlerTest extends TestCase
 
     public function testThrowsWhenTheProductDoesNotExist(): void
     {
-        $handler = new UpdateProductHandler(new ProductFinder(new InMemoryProductRepository()));
+        $other = ProductMother::create(name: 'Keyboard', amount: 4999, currency: 'USD');
+        $handler = new UpdateProductHandler(new ProductFinder(new InMemoryProductRepository($other)));
+        $id = ProductId::generate();
 
-        $this->expectException(ProductNotFound::class);
+        try {
+            $handler(new UpdateProduct($id, new ProductName('Mouse'), new ProductPrice(1999, 'EUR')));
+            self::fail('The handler updated a product that does not exist.');
+        } catch (ProductNotFound $error) {
+            self::assertEquals(ProductNotFound::withId($id), $error);
+        }
 
-        $handler(new UpdateProduct(ProductId::generate(), new ProductName('Mouse'), new ProductPrice(1999, 'EUR')));
+        self::assertSame('Keyboard', $other->name->value);
+        self::assertSame(4999, $other->price->amount);
+        self::assertSame([], $other->pullDomainEvents());
     }
 }

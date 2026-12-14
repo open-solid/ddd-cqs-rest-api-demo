@@ -28,11 +28,30 @@ final class DeleteProductHandlerTest extends TestCase
 
     public function testThrowsWhenTheProductDoesNotExist(): void
     {
-        $products = new InMemoryProductRepository();
+        $other = ProductMother::create();
+        $products = new InMemoryProductRepository($other);
         $handler = new DeleteProductHandler(new ProductFinder($products), $products);
+        $id = ProductId::generate();
 
-        $this->expectException(ProductNotFound::class);
+        try {
+            $handler(new DeleteProduct($id));
+            self::fail('The handler deleted a product that does not exist.');
+        } catch (ProductNotFound $error) {
+            self::assertEquals(ProductNotFound::withId($id), $error);
+        }
 
-        $handler(new DeleteProduct(ProductId::generate()));
+        self::assertSame($other, $products->ofId($other->id));
+    }
+
+    public function testThrowsWhenTheProductWasDeletedBefore(): void
+    {
+        $product = ProductMother::create();
+        $products = new InMemoryProductRepository($product);
+        $handler = new DeleteProductHandler(new ProductFinder($products), $products);
+        $handler(new DeleteProduct($product->id));
+
+        $this->expectExceptionObject(ProductNotFound::withId($product->id));
+
+        $handler(new DeleteProduct($product->id));
     }
 }

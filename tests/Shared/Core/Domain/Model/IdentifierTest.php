@@ -36,8 +36,7 @@ final class IdentifierTest extends TestCase
     #[DataProvider('invalidValues')]
     public function testRejectsAValueThatIsNotAUuid(string $value): void
     {
-        $this->expectException(InvalidIdentifier::class);
-        $this->expectExceptionMessage(sprintf('The identifier "%s" is not a valid UUID.', $value));
+        $this->expectExceptionObject(InvalidIdentifier::notUuid($value));
 
         new TestIdentifier($value);
     }
@@ -50,6 +49,10 @@ final class IdentifierTest extends TestCase
         yield 'empty' => [''];
         yield 'plain text' => ['not-a-uuid'];
         yield 'too short' => ['0197a5d6-3c5e-7b3a-9c41'];
+        yield 'too long' => [self::UUID.'0'];
+        yield 'invalid character' => ['0197a5d6-3c5e-7b3a-9c41-2f6d8e4b1a7z'];
+        yield 'leading space' => [' '.self::UUID];
+        yield 'trailing newline' => [self::UUID."\n"];
     }
 }
 

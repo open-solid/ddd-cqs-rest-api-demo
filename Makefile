@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help build up down restart ps logs sh console cc db-update test version
+.PHONY: help build up down restart ps logs sh console cc db-update test stan version
 
 DC  = docker compose -f etc/docker/compose.yaml
 PHP = $(DC) exec php
@@ -39,6 +39,9 @@ db-update: ## Update the database schema from the entity mappings
 
 test: ## Run the tests with the local PHP: make test a="--filter ProductTest"
 	php bin/phpunit $(a)
+
+stan: ## Run PHPStan with the local PHP
+	php vendor/bin/phpstan analyse -c etc/phpstan/phpstan.dist.neon $(a)
 
 version: ## Show the FrankenPHP version
 	$(PHP) frankenphp version

@@ -25,8 +25,7 @@ final class ProductNameTest extends TestCase
     #[DataProvider('emptyValues')]
     public function testRejectsAnEmptyValue(string $value): void
     {
-        $this->expectException(InvalidProductName::class);
-        $this->expectExceptionMessage('The product name cannot be empty.');
+        $this->expectExceptionObject(InvalidProductName::empty());
 
         new ProductName($value);
     }
@@ -55,12 +54,30 @@ final class ProductNameTest extends TestCase
         self::assertSame($value, new ProductName($value)->value);
     }
 
-    public function testRejectsAValueLongerThanTheMaximumLength(): void
+    public function testIgnoresTheOuterWhitespaceInTheLength(): void
     {
-        $this->expectException(InvalidProductName::class);
-        $this->expectExceptionMessage('The product name cannot be longer than 255 characters.');
+        $value = str_repeat('a', 255);
 
-        new ProductName(str_repeat('a', 256));
+        self::assertSame($value, new ProductName('  '.$value.'  ')->value);
+    }
+
+    #[DataProvider('tooLongValues')]
+    public function testRejectsAValueLongerThanTheMaximumLength(string $value): void
+    {
+        $this->expectExceptionObject(InvalidProductName::tooLong(255));
+
+        new ProductName($value);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function tooLongValues(): iterable
+    {
+        yield 'one character too many' => [str_repeat('a', 256)];
+        yield 'multibyte characters' => [str_repeat('ñ', 256)];
+        yield 'too long after the trim' => [' '.str_repeat('a', 256).' '];
+        yield 'much too long' => [str_repeat('a', 1000)];
     }
 
     public function testEqualsANameWithTheSameValue(): void

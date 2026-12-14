@@ -18,3 +18,5 @@
 /etc/phpunit/phpunit.xml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
+
+/etc/phpstan/phpstan.neon

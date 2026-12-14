@@ -13,6 +13,7 @@ documentation and the installed version differ.
 - `etc/` holds the other configuration files and the devops files:
   - `etc/docker/compose.yaml` is the Docker Compose file.
   - `etc/phpunit/phpunit.dist.xml` is the PHPUnit configuration.
+  - `etc/phpstan/phpstan.dist.neon` is the PHPStan configuration.
 - The `Makefile` stays at the root and is the entry point for the commands.
 
 ## Modules
@@ -137,9 +138,24 @@ src/<Context>/<Module>/
   `InMemoryProductRepository`.
 - Create an aggregate for a test with its Object Mother, such as
   `ProductMother::create()`.
+- Test the unhappy paths also. Each rule of a value object has a test for the
+  values it rejects, and each handler has a test for each error it can throw.
+- Assert the specific domain error and its factory method, with
+  `expectExceptionObject(InvalidProductName::empty())`. Do not expect only the
+  base class.
+- Each error class has a test in `tests/<Context>/<Module>/Domain/Error` that
+  checks the base class and the message of each factory method.
+- When an operation fails, assert that the state did not change and that the
+  aggregate recorded no event.
 - Call the handler directly in a handler test: `$handler(new CreateProduct(...))`.
 - Run the tests with `make test` or `php bin/phpunit`. The php container has no
   `mbstring` extension, so PHPUnit runs with the local PHP.
+
+## Static analysis
+
+- PHPStan analyses `config/`, `public/`, `src/` and `tests/` at the `max` level.
+  Run it with `make stan`.
+- Fix the cause of an error. Do not add an ignore comment or a baseline entry.
 
 ## Configuration
 

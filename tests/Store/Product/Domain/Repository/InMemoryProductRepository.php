@@ -43,6 +43,8 @@ final class InMemoryProductRepository implements ProductRepository
 
     public function search(Criteria $criteria): Collection
     {
-        return new InMemoryCollection(array_values($this->products))->matching($criteria);
+        $matches = new InMemoryCollection($this->products)->matching($criteria);
+
+        return new InMemoryCollection(array_values($matches->toArray()));
     }
 }

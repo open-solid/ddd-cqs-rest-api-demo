@@ -4,6 +4,7 @@ namespace App\Shared\Core\Infrastructure\Persistence\Doctrine\DBAL;
 
 use App\Shared\Core\Domain\Model\Identifier;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Types\Exception\InvalidType;
 use OpenSolid\Core\Infrastructure\Persistence\Doctrine\DBAL\GenericType;
 
 /**
@@ -30,6 +31,14 @@ final class IdentifierType extends GenericType
 
     public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): ?string
     {
-        return $value instanceof Identifier ? $value->value : $value;
+        if (null === $value || \is_string($value)) {
+            return $value;
+        }
+
+        if ($value instanceof Identifier) {
+            return $value->value;
+        }
+
+        throw InvalidType::new($value, static::class, ['null', 'string', Identifier::class]);
     }
 }

@@ -22,19 +22,35 @@ final class ProductPriceTest extends TestCase
         self::assertSame(0, new ProductPrice(0, 'USD')->amount);
     }
 
-    public function testRejectsANegativeAmount(): void
+    #[DataProvider('negativeAmounts')]
+    public function testRejectsANegativeAmount(int $amount): void
     {
-        $this->expectException(InvalidProductPrice::class);
-        $this->expectExceptionMessage('The price amount cannot be negative.');
+        $this->expectExceptionObject(InvalidProductPrice::negativeAmount());
 
-        new ProductPrice(-1, 'USD');
+        new ProductPrice($amount, 'USD');
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function negativeAmounts(): iterable
+    {
+        yield 'minus one' => [-1];
+        yield 'large negative' => [-4999];
+        yield 'minimum integer' => [\PHP_INT_MIN];
+    }
+
+    public function testChecksTheAmountBeforeTheCurrency(): void
+    {
+        $this->expectExceptionObject(InvalidProductPrice::negativeAmount());
+
+        new ProductPrice(-1, 'usd');
     }
 
     #[DataProvider('invalidCurrencies')]
     public function testRejectsAnInvalidCurrency(string $currency): void
     {
-        $this->expectException(InvalidProductPrice::class);
-        $this->expectExceptionMessage(sprintf('The currency "%s" is not a valid ISO 4217 code.', $currency));
+        $this->expectExceptionObject(InvalidProductPrice::invalidCurrency($currency));
 
         new ProductPrice(4999, $currency);
     }
@@ -50,6 +66,10 @@ final class ProductPriceTest extends TestCase
         yield 'too long' => ['USDT'];
         yield 'digits' => ['US1'];
         yield 'trailing newline' => ["USD\n"];
+        yield 'leading space' => [' USD'];
+        yield 'mixed case' => ['Usd'];
+        yield 'non-ASCII letters' => ['ÑÑÑ'];
+        yield 'symbol' => ['$'];
     }
 
     public function testEqualsAPriceWithTheSameAmountAndCurrency(): void
