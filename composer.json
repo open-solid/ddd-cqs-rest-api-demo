@@ -7,12 +7,15 @@
         "php": ">=8.4",
         "ext-ctype": "*",
         "ext-iconv": "*",
+        "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/orm": "^3.8",
         "open-solid/core": "*",
         "symfony/console": "8.2.*",
         "symfony/dotenv": "8.2.*",
         "symfony/flex": "^2",
         "symfony/framework-bundle": "8.2.*",
         "symfony/runtime": "8.2.*",
+        "symfony/uid": "8.2.*",
         "symfony/yaml": "8.2.*"
     },
     "require-dev": {

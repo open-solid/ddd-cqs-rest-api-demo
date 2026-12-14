@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help build up down restart ps logs sh console cc version
+.PHONY: help build up down restart ps logs sh console cc db-update version
 
 DC  = docker compose
 PHP = $(DC) exec php
@@ -32,6 +32,10 @@ console: ## Run a Symfony command: make console c="about"
 
 cc: ## Clear the Symfony cache
 	$(PHP) php bin/console cache:clear
+
+db-update: ## Update the database schema from the entity mappings
+	$(PHP) mkdir -p var/data
+	$(PHP) php bin/console doctrine:schema:update --force
 
 version: ## Show the FrankenPHP version
 	$(PHP) frankenphp version
