@@ -12,6 +12,7 @@ documentation and the installed version differ.
   at the root.
 - `etc/` holds the other configuration files and the devops files:
   - `etc/docker/compose.yaml` is the Docker Compose file.
+  - `etc/docker/Dockerfile` adds `mbstring` and Composer to the FrankenPHP image.
   - `etc/phpunit/phpunit.dist.xml` is the PHPUnit configuration.
   - `etc/phpstan/phpstan.dist.neon` is the PHPStan configuration.
 - The `Makefile` stays at the root and is the entry point for the commands.
@@ -148,8 +149,7 @@ src/<Context>/<Module>/
 - When an operation fails, assert that the state did not change and that the
   aggregate recorded no event.
 - Call the handler directly in a handler test: `$handler(new CreateProduct(...))`.
-- Run the tests with `make test` or `php bin/phpunit`. The php container has no
-  `mbstring` extension, so PHPUnit runs with the local PHP.
+- Run the tests with `make test`. The tests run in the php container.
 
 ## Static analysis
 

@@ -1,8 +1,10 @@
 name: ddd
 
 services:
-  php:
+  # Build-only service: the base image. The php service builds on top of it.
+  frankenphp:
     image: ddd-frankenphp:pr-2636
+    profiles: [build]
     build:
       # FrankenPHP built from source at the head commit of https://github.com/php/frankenphp/pull/2636
       # (background workers + vars + tasks: #2617, #2635, #2636).
@@ -15,6 +17,13 @@ services:
         FRANKENPHP_VERSION: pr-2636-07d4a013
         # go build uses -buildvcs=true, so the build needs the .git directory
         BUILDKIT_CONTEXT_KEEP_GIT_DIR: 1
+
+  php:
+    image: ddd-php:pr-2636
+    build:
+      context: .
+      additional_contexts:
+        frankenphp: service:frankenphp
     environment:
       SERVER_NAME: ":80"
     ports:

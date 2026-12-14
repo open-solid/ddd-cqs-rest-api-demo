@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help build up down restart ps logs sh console cc db-update test stan version
+.PHONY: help start install build up down restart ps logs sh console cc db-update test stan version
 
 DC  = docker compose -f etc/docker/compose.yaml
 PHP = $(DC) exec php
@@ -7,7 +7,12 @@ PHP = $(DC) exec php
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
-build: ## Build the FrankenPHP image (from PR #2636)
+start: up install db-update ## Install, start the app and update the database: the one command to start work
+
+install: ## Install the PHP dependencies
+	$(PHP) composer install
+
+build: ## Build the images (FrankenPHP from PR #2636, plus mbstring and Composer)
 	$(DC) build
 
 up: ## Start the app (http://localhost:8080)
@@ -37,11 +42,11 @@ db-update: ## Update the database schema from the entity mappings
 	$(PHP) mkdir -p var/data
 	$(PHP) php bin/console doctrine:schema:update --force
 
-test: ## Run the tests with the local PHP: make test a="--filter ProductTest"
-	php bin/phpunit $(a)
+test: ## Run the tests: make test a="--filter ProductTest"
+	$(PHP) php bin/phpunit $(a)
 
-stan: ## Run PHPStan with the local PHP
-	php vendor/bin/phpstan analyse -c etc/phpstan/phpstan.dist.neon $(a)
+stan: ## Run PHPStan
+	$(PHP) php vendor/bin/phpstan analyse -c etc/phpstan/phpstan.dist.neon $(a)
 
 version: ## Show the FrankenPHP version
 	$(PHP) frankenphp version
