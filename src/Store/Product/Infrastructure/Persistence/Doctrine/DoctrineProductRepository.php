@@ -36,8 +36,8 @@ final readonly class DoctrineProductRepository implements ProductRepository
         return $this->em->find(Product::class, $id);
     }
 
-    public function all(): Collection
+    public function search(Criteria $criteria): Collection
     {
-        return LazyCriteriaCollection::for($this->em, Product::class, Criteria::create(true));
+        return LazyCriteriaCollection::for($this->em, Product::class, $criteria);
     }
 }

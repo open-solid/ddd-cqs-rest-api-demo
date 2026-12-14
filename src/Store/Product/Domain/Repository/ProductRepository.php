@@ -4,6 +4,7 @@ namespace App\Store\Product\Domain\Repository;
 
 use App\Store\Product\Domain\Model\Product;
 use App\Store\Product\Domain\Model\ProductId;
+use Doctrine\Common\Collections\Criteria;
 use OpenSolid\Core\Domain\Repository\Collection;
 
 interface ProductRepository
@@ -17,5 +18,5 @@ interface ProductRepository
     /**
      * @return Collection<int, Product>
      */
-    public function all(): Collection;
+    public function search(Criteria $criteria): Collection;
 }
