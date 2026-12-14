@@ -50,8 +50,8 @@ src/<Context>/<Module>/
   `Domain/Model/Props`, such as `CreateProductProps`. A Props DTO is a
   `final readonly` class that holds value objects.
 - Use a value object for each property. A value object checks its rules in the
-  constructor and throws `InvariantViolation`. A value object has an
-  `equals()` method.
+  constructor and throws its own error class, such as `InvalidProductName`. A
+  value object has an `equals()` method.
 - Extend `App\Shared\Core\Domain\Model\Identifier` for an id and
   `App\Shared\Core\Domain\Model\StringObject` for a string value.
 - Map the aggregate in XML, in `Infrastructure/Resources/config/doctrine/mapping`.
@@ -106,11 +106,14 @@ src/<Context>/<Module>/
 
 ## Errors
 
-- A domain error extends `DomainError` or one of `EntityNotFound`,
-  `InvariantViolation` and `InvalidStateTransition`. Put the error in
-  `Domain/Error`.
-- The constructor is `final protected`. Create an error with `create()`,
-  `createMany()` or a named factory method such as `ProductNotFound::withId()`.
+- Do not throw `DomainError`, `EntityNotFound`, `InvariantViolation` or
+  `InvalidStateTransition` directly. Throw a specific error class that extends
+  one of them. Put the error class in `Domain/Error`.
+- Group the errors of one subject in one class. Each failure has a named
+  factory method, such as `InvalidProductName::empty()` and
+  `InvalidProductName::tooLong()`. The factory method holds the message.
+- The constructor is `final protected`, so a factory method calls
+  `self::create()` or `self::createMany()`.
 - Use the `InMemoryErrorStore` trait to collect many errors and throw them
   together.
 

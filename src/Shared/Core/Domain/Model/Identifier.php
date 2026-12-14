@@ -2,7 +2,7 @@
 
 namespace App\Shared\Core\Domain\Model;
 
-use OpenSolid\Core\Domain\Error\InvariantViolation;
+use App\Shared\Core\Domain\Error\InvalidIdentifier;
 use Symfony\Component\Uid\Uuid;
 
 abstract readonly class Identifier implements \Stringable
@@ -16,7 +16,7 @@ abstract readonly class Identifier implements \Stringable
         public string $value,
     ) {
         if (!Uuid::isValid($value)) {
-            throw InvariantViolation::create(sprintf('The identifier "%s" is not a valid UUID.', $value));
+            throw InvalidIdentifier::notUuid($value);
         }
     }
 

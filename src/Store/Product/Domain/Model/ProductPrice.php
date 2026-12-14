@@ -2,7 +2,7 @@
 
 namespace App\Store\Product\Domain\Model;
 
-use OpenSolid\Core\Domain\Error\InvariantViolation;
+use App\Store\Product\Domain\Error\InvalidProductPrice;
 
 final readonly class ProductPrice
 {
@@ -15,11 +15,11 @@ final readonly class ProductPrice
         public string $currency,
     ) {
         if ($amount < 0) {
-            throw InvariantViolation::create('The price amount cannot be negative.');
+            throw InvalidProductPrice::negativeAmount();
         }
 
         if (!preg_match('/^[A-Z]{3}$/', $currency)) {
-            throw InvariantViolation::create(sprintf('The currency "%s" is not a valid ISO 4217 code.', $currency));
+            throw InvalidProductPrice::invalidCurrency($currency);
         }
     }
 

@@ -3,7 +3,7 @@
 namespace App\Store\Product\Domain\Model;
 
 use App\Shared\Core\Domain\Model\StringObject;
-use OpenSolid\Core\Domain\Error\InvariantViolation;
+use App\Store\Product\Domain\Error\InvalidProductName;
 
 final readonly class ProductName extends StringObject
 {
@@ -12,11 +12,11 @@ final readonly class ProductName extends StringObject
         $value = trim($value);
 
         if ('' === $value) {
-            throw InvariantViolation::create('The product name cannot be empty.');
+            throw InvalidProductName::empty();
         }
 
         if (mb_strlen($value) > 255) {
-            throw InvariantViolation::create('The product name cannot be longer than 255 characters.');
+            throw InvalidProductName::tooLong(255);
         }
 
         parent::__construct($value);
