@@ -6,6 +6,15 @@ https://github.com/open-solid/core/tree/main/docs. `composer.lock` gives the
 installed version. Read the source in `vendor/open-solid/` when the
 documentation and the installed version differ.
 
+## Project layout
+
+- `config/` is the Symfony config directory. `config/` and the `.env` files stay
+  at the root.
+- `etc/` holds the other configuration files and the devops files:
+  - `etc/docker/compose.yaml` is the Docker Compose file.
+  - `etc/phpunit/phpunit.dist.xml` is the PHPUnit configuration.
+- The `Makefile` stays at the root and is the entry point for the commands.
+
 ## Modules
 
 Each module has three layers. `src/Store/Product` is the reference module.
@@ -116,6 +125,21 @@ src/<Context>/<Module>/
   `self::create()` or `self::createMany()`.
 - Use the `InMemoryErrorStore` trait to collect many errors and throw them
   together.
+
+## Tests
+
+- `tests/` mirrors `src/`. The test of `src/<path>/<Class>.php` is
+  `tests/<path>/<Class>Test.php`.
+- The Domain layer and the Application layer have unit tests. A unit test does
+  not start the kernel and does not use a database.
+- Do not mock the repository. Use the in-memory repository in
+  `tests/<Context>/<Module>/Domain/Repository`, such as
+  `InMemoryProductRepository`.
+- Create an aggregate for a test with its Object Mother, such as
+  `ProductMother::create()`.
+- Call the handler directly in a handler test: `$handler(new CreateProduct(...))`.
+- Run the tests with `make test` or `php bin/phpunit`. The php container has no
+  `mbstring` extension, so PHPUnit runs with the local PHP.
 
 ## Configuration
 

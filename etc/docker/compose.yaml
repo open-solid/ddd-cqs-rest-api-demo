@@ -1,3 +1,5 @@
+name: ddd
+
 services:
   php:
     image: ddd-frankenphp:pr-2636
@@ -18,4 +20,4 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./:/app
+      - ../../:/app

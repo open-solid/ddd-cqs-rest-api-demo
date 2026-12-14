@@ -18,7 +18,7 @@ final readonly class ProductPrice
             throw InvalidProductPrice::negativeAmount();
         }
 
-        if (!preg_match('/^[A-Z]{3}$/', $currency)) {
+        if (!preg_match('/^[A-Z]{3}$/D', $currency)) {
             throw InvalidProductPrice::invalidCurrency($currency);
         }
     }

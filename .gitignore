@@ -13,3 +13,8 @@
 
 /config/reference.php
 /config/schema.json
+
+###> phpunit/phpunit ###
+/etc/phpunit/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###

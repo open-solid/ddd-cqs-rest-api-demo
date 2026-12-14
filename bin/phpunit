@@ -1,0 +1,9 @@
+#!/usr/bin/env php
+<?php
+
+// The PHPUnit configuration is in etc/phpunit. Use it when the command gives no configuration.
+if (!array_filter($_SERVER['argv'], static fn (string $arg): bool => 1 === preg_match('/^(-c|--configuration)(=|$)/', $arg))) {
+    array_splice($_SERVER['argv'], 1, 0, ['--configuration', dirname(__DIR__).'/etc/phpunit']);
+}
+
+require dirname(__DIR__).'/vendor/phpunit/phpunit/phpunit';

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
-.PHONY: help build up down restart ps logs sh console cc db-update version
+.PHONY: help build up down restart ps logs sh console cc db-update test version
 
-DC  = docker compose
+DC  = docker compose -f etc/docker/compose.yaml
 PHP = $(DC) exec php
 
 help: ## Show this help
@@ -36,6 +36,9 @@ cc: ## Clear the Symfony cache
 db-update: ## Update the database schema from the entity mappings
 	$(PHP) mkdir -p var/data
 	$(PHP) php bin/console doctrine:schema:update --force
+
+test: ## Run the tests with the local PHP: make test a="--filter ProductTest"
+	php bin/phpunit $(a)
 
 version: ## Show the FrankenPHP version
 	$(PHP) frankenphp version
