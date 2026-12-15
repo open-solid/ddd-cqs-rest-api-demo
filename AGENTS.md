@@ -36,8 +36,9 @@ application that uses the endpoints of the `api` context.
   (`var/log/<context>`).
 - `etc/` holds the other configuration files and the devops files:
   - `etc/docker/compose.yaml` is the Docker Compose file. It has one server
-    for each context: `admin` (http://admin.store.localhost, port 8080) and `api`
-    (http://api.store.localhost, port 8081). The `proxy` server sends each subdomain
+    for each context: `admin` (http://admin.store.localhost:8000, port 8080)
+    and `api` (http://api.store.localhost:8000, port 8081). The `proxy` server
+    is on port 8000. It sends each subdomain
     to the server of its context, with `etc/docker/proxy/Caddyfile`. Add the subdomain
     of a new context there and to the aliases of the `proxy` server. A
     `.localhost` name points to the local computer, so `/etc/hosts` needs no
@@ -183,14 +184,78 @@ src/<Context>/<Module>/
 - Read the Phem docs of the installed version before you write a `.phem` file:
   `vendor/bin/phemc docs cheatsheet`, `vendor/bin/phemc search "<task>"` and
   `vendor/bin/phemc components <name>`. Run them in the admin container.
-- `context/admin/src/Presentation/Layout` holds `Document` (the HTML document)
-  and `AdminLayout` (the menu on the left). Each admin page renders in
-  `AdminLayout`. Add a menu item there for a new section.
+- `context/admin/src/Presentation/Layout` holds `Document` (the HTML document),
+  `AdminLayout` (the menu on the left) and `ConfirmDialog`. Each admin page
+  renders in `AdminLayout`. Add a menu item there for a new section.
 - Keep the search, the filters and the page number in the URL, with
   `#[State, Url]`. These values come from the user. Convert them to value
   objects in the component and ignore the values that are not valid.
 - Use the Phem UI components (`Phem\Ui`) for the controls. Enable the Stimulus
   controller of a new component in `context/admin/assets/controllers.json`.
+- `context/admin/src/Presentation/Common` holds the components that all the
+  admin pages share, such as `ButtonLink`, `ConfirmButton` and the icons of
+  `Icons.phem`.
+- `context/admin/assets/styles/app.css` sets the look of the admin with the
+  variables of the Phem UI theme: dark cards on a light canvas, with a green
+  accent. The page is the canvas (`surface-canvas`): a light field of colors
+  with waves and lines. Its colors are the `--canvas` tokens. `AdminLayout`
+  puts the menu and
+  the page in cards (`bg-card`, `rounded-card`, `shadow-card`). A control or a
+  tile in a card uses `bg-background` and `rounded-popup`. Use these classes
+  and the theme colors, such as `text-muted-foreground` and `text-primary`. Do
+  not write a color value in a component.
+- The two dark surfaces alternate. A card has the base surface. A control, a
+  tile, a popup and a dialog on it have the raised surface. A pill in a tile
+  and a control in a dialog have the base surface again. Give a dialog the
+  `surface-dialog` class: it sets the surface, the backdrop and the colors of
+  the controls in the dialog.
+- A page that puts its content in many cards gives `cards` to `AdminLayout`
+  and uses the `Card` component, such as `DashboardPage`. Its title is then a
+  card, and its content is on the canvas.
+- Show one number as a large figure or as a tile with its name. Show the
+  shares of a total as a list of rows, each with a name, a bar and a count,
+  such as `ShareMeter`. The bars have one color, and the text has the text
+  colors. Do not use a pie or a ring for each row.
+- Use the `Button` of `Presentation/Common`, not the `Button` of `Phem\Ui`. It
+  replaces the Phem UI button, and it has the props `variant` (`outline`,
+  `primary`, `ghost`), `size` (`md`, `icon`, `icon-sm`) and `danger`.
+  `ButtonLink` and `ConfirmButton` have the same props. Do not write the
+  classes of a look at a button: `ButtonVariant::classes()` holds the recipe,
+  with `Phem\variants()`. Add a look there, as a value of an axis or as a
+  compound variant.
+- A component with more than one look gets a backed enum prop. One axis needs
+  only a method of the enum with a `match`. Two axes or more need a recipe
+  with `Phem\variants()`.
+- A button of a table row, of the page buttons or of a toast shows an icon
+  only (`size="icon"`). Give it its name in `aria-label` and in `title`. A button of a page
+  title or of a form keeps its text, with an icon before the text when the
+  icon helps. An icon is decorative: it has `aria-hidden`.
+- A form is a page with its own URL, such as `NewProductPage`. A link with
+  `phem:modal` (`<ButtonLink modal>`) opens it in a modal over the current
+  page. The page reads `#[Header(Header::MODAL)]` and gives it to the `modal`
+  prop of `AdminLayout`, which then renders the title and the content only.
+- A handler of a form returns a `RedirectTo` after it saves. A redirect to the
+  page under the modal closes the modal, and that page renders again. A link
+  that opens a form from another page gives its page in the `from` query
+  value, such as `ProductForm::FROM_DASHBOARD`, so the form goes back to it.
+- A form keeps the values of its fields in a draft: a DTO in a `#[State]`
+  property with `#[Assert\Valid]`, such as `ProductDraft`. The draft is a plain
+  PHP class in a `.php` file, so it does not use a class of a `.phem` file.
+- Check the values with Validator constraints on the properties of the draft.
+  Give each constraint a message for the user. Use `Assert\Sequentially` when a
+  property has many rules, so a field shows one error. The submit handler has
+  `#[Validated]`, and `phem:error` shows each error below its field.
+- The constraints of a draft repeat the domain rules that the user can break.
+  The domain value objects stay the source of the rules. The handler converts
+  the values of the valid draft to value objects, and it does not catch the
+  errors of the value objects.
+- Use `ConfirmButton` for an action that deletes data. It asks in the
+  `ConfirmDialog` of `AdminLayout`.
+- Report the result of a command with a toast: `$reply->toast->success()`.
+  `AdminLayout` holds the `ToastViewport`.
+- A page with an id in its URL finds the entity in its `mount()`, with a lookup
+  service such as `ProductLookup`, which throws a 404 error. Do not throw an
+  HTTP error in a child component: Phem gives a 500 page for it.
 - Run `make check` after each change of a `.phem` file.
 
 ### Api context (OpenApiBundle)

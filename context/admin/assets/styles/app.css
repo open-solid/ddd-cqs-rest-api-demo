@@ -5,3 +5,218 @@
 
 /* The Phem UI theme: the colors, the radius and the shadows of the components. */
 @import "../../../../vendor/phem/phem/assets/ui/theme.css";
+
+/*
+ * The look of the admin: dark cards on a light canvas, with a green accent.
+ *
+ * The page is the canvas (`surface-canvas`): a light field of colors with waves and lines. Each
+ * part of the page is a card (`bg-card`). There are two dark surfaces, and they alternate. A card
+ * has the base surface. The things on a card have the raised surface: a control, a tile
+ * (`bg-background`), a popup and a dialog (`bg-popover`). The things on a raised surface have the
+ * base surface again, such as a pill in a tile (`bg-card`) and a control in a dialog (see
+ * `surface-dialog`).
+ *
+ * The rule comes after the theme, so it also replaces the dark values of the theme: the look is
+ * the same in the light and the dark mode of the browser.
+ */
+:root {
+    /*
+     * The tokens of the admin only.
+     *
+     * The colors of the canvas, from the top to the bottom of the page: the sky, the canvas
+     * color, then a glow of the accent color and a haze, and the pale end.
+     */
+    --canvas: #c0c6f5;
+    --canvas-sky: #8ea3f2;
+    --canvas-glow: color-mix(in oklab, var(--primary) 50%, white);
+    --canvas-haze: #dccdf6;
+    --canvas-pale: #eef1fa;
+    /*
+     * The waves and the lines of the canvas, as an SVG image that takes the size of the page. All
+     * its shapes are white with an opacity, so the colors come from the tokens above. A `#` in
+     * the image has the code `%23`.
+     */
+    --canvas-lines: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='none'>\
+<linearGradient id='w' x1='0' y1='0' x2='0' y2='1'>\
+<stop offset='0' stop-color='white' stop-opacity='.42'/>\
+<stop offset='.85' stop-color='white' stop-opacity='0'/>\
+</linearGradient>\
+<path fill='url(%23w)' d='M0 470C240 360 520 380 780 500S1300 640 1600 500V1000H0Z'/>\
+<path fill='url(%23w)' d='M0 760C300 660 600 800 900 740S1380 580 1600 660V1000H0Z'/>\
+<g fill='none' stroke='white'>\
+<path vector-effect='non-scaling-stroke' stroke-opacity='.75' d='M0 470C240 360 520 380 780 500S1300 640 1600 500'/>\
+<path vector-effect='non-scaling-stroke' stroke-opacity='.4' d='M0 430C250 310 540 330 800 455S1310 600 1600 450'/>\
+<path vector-effect='non-scaling-stroke' stroke-opacity='.22' d='M0 385C260 255 560 275 820 405S1320 555 1600 395'/>\
+<path vector-effect='non-scaling-stroke' stroke-opacity='.7' d='M0 760C300 660 600 800 900 740S1380 580 1600 660'/>\
+<path vector-effect='non-scaling-stroke' stroke-opacity='.35' d='M0 800C300 705 610 850 910 790S1390 635 1600 715'/>\
+<path vector-effect='non-scaling-stroke' stroke-opacity='.2' d='M-100-60L1700 230M-100-60L1700 560M-100-60L1150 1100M1700-40L-100 640M1700-40L420 1100'/>\
+</g>\
+</svg>");
+    /* The color space of the canvas gradients: empty in a browser that does not know it. */
+    --in-oklab: ;
+    --surface: #282828;
+    --surface-raised: #303030;
+    --card: var(--surface);
+    --card-foreground: #ffffff;
+    --card-shadow: 0 1.5rem 3rem -1rem rgb(52 54 84 / 35%), 0 0.25rem 0.75rem rgb(52 54 84 / 12%);
+
+    /* The shadcn variables of the Phem UI theme. */
+    --background: var(--surface-raised);
+    --foreground: #ffffff;
+    --popover: var(--surface-raised);
+    --popover-foreground: #ffffff;
+    --primary: #88e552;
+    --primary-foreground: #0d2405;
+    --muted: #3a3a3a;
+    --muted-foreground: #adadad;
+    --accent: #3a3a3a;
+    --accent-foreground: #ffffff;
+    --destructive: #ff8177;
+    --border: #444444;
+    --input: #4d4d4d;
+    --ring: #88e552;
+    --radius: 1.25rem;
+
+    /* The variables that the Phem UI theme adds. */
+    --highlight: var(--accent);
+    --highlight-foreground: var(--accent-foreground);
+    --separator: var(--border);
+    --overlay: rgb(12 12 18 / 65%);
+    --drawer-overlay: var(--overlay);
+    --link: var(--primary);
+    --match: var(--primary);
+    --popup-shadow: 0 1.5rem 3rem -0.75rem rgb(0 0 0 / 60%);
+    --disabled-foreground: var(--foreground);
+    --disabled-border: var(--input);
+    --disabled-opacity: 0.4;
+    --control-height: 2.5rem;
+}
+
+@theme {
+    /* The font comes from the importmap (assets/app.js). */
+    --font-sans: "Lexend Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+@layer base {
+    html {
+        /*
+         * The x-height of Lexend. The fallback font has the same visual size while the font
+         * loads, so the text does not move when the fonts swap.
+         */
+        font-size-adjust: 0.525;
+    }
+}
+
+@theme inline {
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --radius-card: calc(var(--radius) * 1.4);
+    --shadow-card: var(--card-shadow);
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+    :root {
+        --in-oklab: in oklab;
+    }
+}
+
+/*
+ * The canvas: the background of the page. The body has the canvas color. A layer behind the
+ * content has the picture: the waves and the lines, on three soft spots of color, on a gradient
+ * from the sky to the pale end. The layer has the size of the window and does not move when the
+ * page scrolls.
+ */
+@utility surface-canvas {
+    background-color: var(--canvas);
+
+    &::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            var(--canvas-lines) center / 100% 100% no-repeat,
+            radial-gradient(ellipse 60% 50% at 30% 92% var(--in-oklab), var(--canvas-glow), transparent),
+            radial-gradient(ellipse 50% 55% at 95% 75% var(--in-oklab), var(--canvas-haze), transparent),
+            radial-gradient(ellipse 60% 55% at 8% 0% var(--in-oklab), var(--canvas-sky), transparent),
+            linear-gradient(to bottom var(--in-oklab), var(--canvas-sky), var(--canvas) 60%, var(--canvas-pale));
+    }
+}
+
+/*
+ * A dialog: a raised surface over the page, with the color of a popup. The page below it is dark
+ * and not sharp, so the dialog is clear on a card and on the canvas. The surfaces alternate: a
+ * control and a popup in the dialog have the base surface.
+ */
+@utility surface-dialog {
+    --background: var(--surface);
+    --popover: var(--surface);
+
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) * 1.4);
+    background-color: var(--surface-raised);
+    color: var(--popover-foreground);
+    box-shadow: var(--popup-shadow);
+    /* A dark surface on a light page: the controls of the browser in it are dark too. */
+    color-scheme: only dark;
+
+    &::backdrop {
+        background-color: var(--overlay);
+        backdrop-filter: blur(3px);
+    }
+}
+
+/*
+ * The modal of a page that a `phem:modal` link opens. Phem makes the dialog and its close button
+ * in the browser, so they have no classes.
+ *
+ * The close button has the text "×". A glyph is not in the center of its line box, so the text
+ * has no size: `font-size-adjust` of the page gives a size to a text with a font size of 0. The
+ * button shows a drawing of the cross of `XIcon` in its center.
+ */
+dialog[data-phem-modal-route] {
+    @apply surface-dialog;
+
+    width: min(34rem, calc(100vw - 2rem));
+    padding: 1.75rem;
+}
+
+dialog[data-phem-modal-route] > [data-phem-modal-close] {
+    position: absolute;
+    inset-block-start: 1.5rem;
+    inset-inline-end: 1.5rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: calc(infinity * 1px);
+    background: var(--background);
+    color: var(--muted-foreground);
+    font-size: 0;
+    font-size-adjust: none;
+}
+
+dialog[data-phem-modal-route] > [data-phem-modal-close]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 1rem;
+    height: 1rem;
+    background: currentColor;
+    mask: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'>\
+<path d='m6 6 12 12M18 6 6 18'/>\
+</svg>") center / contain no-repeat;
+}
+
+dialog[data-phem-modal-route] > [data-phem-modal-close]:hover {
+    background: var(--accent);
+    color: var(--foreground);
+}
+
+dialog[data-phem-modal-route] > [data-phem-modal-close]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}

@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../../config/schema.json
+phem:
+    class_merger:
+        tailwind:
+            # The class merger reads the theme names of the admin, such as `rounded-card`.
+            css: '%kernel.context_dir%/assets/styles/app.css'

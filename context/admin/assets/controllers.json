@@ -53,7 +53,7 @@
                 "fetch": "lazy"
             },
             "toast": {
-                "enabled": false,
+                "enabled": true,
                 "fetch": "lazy"
             },
             "clipboard": {
@@ -65,8 +65,8 @@
                 "fetch": "lazy"
             },
             "confirm": {
-                "enabled": false,
-                "fetch": "lazy"
+                "enabled": true,
+                "fetch": "eager"
             },
             "sortable": {
                 "enabled": false,

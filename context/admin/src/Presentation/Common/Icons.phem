@@ -1,0 +1,108 @@
+<?phem
+
+namespace Admin\Presentation\Common;
+
+use Phem\Attribute\Component;
+use Phem\{Html, Node};
+
+// The icons of the admin (20 px, lines with round ends). They are decorative (`aria-hidden`):
+// a control that shows only an icon has its name in `aria-label`. Change the size with a class,
+// such as `size-4`.
+
+/** The frame of each line icon. It inherits the color of the text (`currentColor`). */
+#[Component]
+function Icon(Html $children, mixed ...$rest): Node
+{
+    return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" className={{ classes('block shrink-0') }} {{ ...rest }}>{{ children }}</svg>;
+}
+
+/** The mark of the admin: a star with four points. It inherits the color of the text. */
+#[Component]
+function StarIcon(mixed ...$rest): Node
+{
+    return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className={{ classes('block shrink-0') }} {{ ...rest }}><path d="M3 3q9 5 18 0-5 9 0 18-9-5-18 0 5-9 0-18z" /></svg>;
+}
+
+/** An icon: a plus, for an action that adds an item. */
+#[Component]
+function PlusIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><path d="M12 5v14M5 12h14" /></Icon>;
+}
+
+/** An icon: a cross, for an action that clears or closes. */
+#[Component]
+function XIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><path d="m6 6 12 12M18 6 6 18" /></Icon>;
+}
+
+/** An icon: a pencil, for an action that changes an item. */
+#[Component]
+function PencilIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" /></Icon>;
+}
+
+/** An icon: a trash can, for an action that deletes an item. */
+#[Component]
+function TrashIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><path d="M4 7h16M9 7V4h6v3M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6" /></Icon>;
+}
+
+/** An icon: an arrow to the left, for a link that goes back. */
+#[Component]
+function ArrowLeftIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><path d="M19 12H5M12 19l-7-7 7-7" /></Icon>;
+}
+
+/** An icon: an arrow up and to the right, for a link that opens a page with more data. */
+#[Component]
+function ArrowUpRightIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><path d="M7 17 17 7M8 7h9v9" /></Icon>;
+}
+
+/** An icon: a chevron to the left, for the page before. */
+#[Component]
+function ChevronLeftIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><path d="m15 18-6-6 6-6" /></Icon>;
+}
+
+/** An icon: a chevron to the right, for the next page. */
+#[Component]
+function ChevronRightIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><path d="m9 18 6-6-6-6" /></Icon>;
+}
+
+/** An icon: a magnifying glass, for a search field. */
+#[Component]
+function SearchIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></Icon>;
+}
+
+/** An icon: four tiles, for the dashboard. */
+#[Component]
+function DashboardIcon(mixed ...$rest): Node
+{
+    return (
+        <Icon {{ ...rest }}>
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </Icon>
+    );
+}
+
+/** An icon: a box, for the products. */
+#[Component]
+function BoxIcon(mixed ...$rest): Node
+{
+    return <Icon {{ ...rest }}><path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" /></Icon>;
+}

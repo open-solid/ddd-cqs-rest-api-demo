@@ -19,7 +19,9 @@
         "symfony/flex": "^2",
         "symfony/framework-bundle": "8.2.*",
         "symfony/runtime": "8.2.*",
+        "symfony/serializer": "8.2.*",
         "symfony/uid": "8.2.*",
+        "symfony/validator": "8.2.*",
         "symfony/yaml": "8.2.*",
         "symfonycasts/tailwind-bundle": "^1.0"
     },

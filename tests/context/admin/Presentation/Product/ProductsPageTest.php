@@ -2,11 +2,11 @@
 
 namespace Admin\Tests\Presentation\Product;
 
-use App\Tests\Store\Product\Domain\Model\ProductMother;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
-use Phem\Test\InteractsWithPhem;
 use Admin\Tests\AdminKernelTestCase;
+use App\Store\Product\Domain\Model\ProductId;
+use App\Tests\Store\Product\Domain\Model\ProductMother;
+use Phem\Test\InteractsWithPhem;
+use Phem\ToastType;
 
 /**
  * Renders the page through the kernel, with the products of the test database. Run
@@ -16,18 +16,18 @@ final class ProductsPageTest extends AdminKernelTestCase
 {
     use InteractsWithPhem;
 
+    private string $mouseId;
+
     protected function setUp(): void
     {
-        // DAMADoctrineTestBundle rolls the schema and the products back after each test.
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        self::assertInstanceOf(EntityManagerInterface::class, $em);
-        new SchemaTool($em)->updateSchema($em->getMetadataFactory()->getAllMetadata());
+        $em = self::createSchema();
 
         foreach (range(1, 12) as $number) {
             $em->persist(ProductMother::create(name: sprintf('Keyboard %02d', $number), currency: 'USD'));
         }
 
-        $em->persist(ProductMother::create(name: 'Mouse', amount: 1950, currency: 'EUR'));
+        $this->mouseId = ProductId::generate()->value;
+        $em->persist(ProductMother::create(new ProductId($this->mouseId), name: 'Mouse', amount: 1950, currency: 'EUR'));
         $em->flush();
         $em->clear();
     }
@@ -108,5 +108,72 @@ final class ProductsPageTest extends AdminKernelTestCase
             ->click('section[aria-label="Products"] button')
             ->assertQuery('page', null)
             ->assertSee('Page 1 of 2');
+    }
+
+    public function testLinksToTheFormOfANewProductInAModal(): void
+    {
+        $this->visit('/products')
+            ->assertSelectorTextContains('main a[href="/products/new"][data-phem-modal]', 'New product');
+    }
+
+    public function testLinksEachProductToItsPageAndToItsFormInAModal(): void
+    {
+        $this->visit('/products?q=Mouse')
+            ->assertSelectorTextContains(sprintf('tbody th a[href="/products/%s"]', $this->mouseId), 'Mouse')
+            ->assertSelectorExists(sprintf('tbody a[href="/products/%s/edit?from=list"][data-phem-modal][aria-label="Edit Mouse"]', $this->mouseId));
+    }
+
+    public function testEachButtonThatShowsOnlyAnIconHasAName(): void
+    {
+        $this->visit('/products?q=Mouse')
+            ->assertSelectorExists('tbody a[aria-label="Edit Mouse"][title="Edit"] svg[aria-hidden="true"]')
+            ->assertSelectorExists('tbody button[aria-label="Delete Mouse"][title="Delete"] svg[aria-hidden="true"]')
+            ->assertSelectorExists('nav[aria-label="Pages"] button[aria-label="Previous page"] svg[aria-hidden="true"]')
+            ->assertSelectorExists('nav[aria-label="Pages"] button[aria-label="Next page"] svg[aria-hidden="true"]');
+    }
+
+    public function testAsksToConfirmTheDeleteOfAProduct(): void
+    {
+        $this->visit('/products?q=Mouse')
+            ->assertSelectorExists('tbody button[data-controller="phem-confirm"][data-phem-confirm-dialog-value="#confirm"][data-phem-confirm-accept-value="Delete"]')
+            ->assertSelectorExists('tbody button[data-phem-confirm-message-value="Delete the product “Mouse”?"]')
+            ->assertSelectorExists('dialog#confirm button[value="confirm"]');
+    }
+
+    public function testDeletesAProductAndKeepsTheSearch(): void
+    {
+        $page = $this->visit('/products?q=Mouse')
+            ->click('tbody button[aria-label="Delete Mouse"]')
+            ->assertToast('Product deleted.', ToastType::Success)
+            ->assertQuery('q', 'Mouse')
+            ->assertSee('No products found');
+
+        $page->visit('/products')->assertSee('1–10 of 12 products');
+    }
+
+    public function testGoesToThePageBeforeWhenTheDeleteEmptiesThePage(): void
+    {
+        $this->visit('/products?q=Keyboard&page=2')
+            ->click('tbody button[aria-label="Delete Keyboard 11"]')
+            ->assertQuery('page', '2')
+            ->assertSee('11–11 of 11 products')
+            ->click('tbody button[aria-label="Delete Keyboard 12"]')
+            ->assertToast('Product deleted.', ToastType::Success)
+            ->assertQuery('page', null)
+            ->assertSee('1–10 of 10 products');
+    }
+
+    public function testLoadsThePageAgainWhenAnotherUserDeletedTheProductFirst(): void
+    {
+        $first = $this->visit('/products?q=Mouse');
+        $second = $this->visit('/products?q=Mouse');
+
+        $first->click('tbody button[aria-label="Delete Mouse"]')->assertToast('Product deleted.');
+
+        $second->assertSee('Mouse')
+            ->click('tbody button[aria-label="Delete Mouse"]')
+            ->assertReload();
+
+        $second->visit('/products?q=Mouse')->assertSee('No products found');
     }
 }

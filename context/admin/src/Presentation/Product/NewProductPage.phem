@@ -1,0 +1,30 @@
+<?phem
+
+namespace Admin\Presentation\Product;
+
+use Phem\Attribute\{Header, Page, State, Url};
+use Phem\Node;
+
+use function Admin\Presentation\Layout\AdminLayout;
+
+/**
+ * The form that creates a product. The "New product" buttons of the product list and of the
+ * dashboard open it in a modal, and its URL shows it as a full page.
+ */
+#[Page('/products/new')]
+final class NewProductPage
+{
+    #[Header(Header::MODAL)] public bool $modal = false;
+
+    /** The page that opened the form: ProductForm::FROM_DASHBOARD for the dashboard. */
+    #[State, Url] public string $from = '';
+
+    public function render(): Node
+    {
+        return (
+            <AdminLayout title="New product" active="products" modal={{ modal }}>
+                <ProductForm from={{ from }} />
+            </AdminLayout>
+        );
+    }
+}

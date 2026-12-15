@@ -2,6 +2,8 @@
 
 namespace Admin\Tests;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpKernel\KernelInterface;
 
@@ -23,5 +25,18 @@ abstract class AdminKernelTestCase extends KernelTestCase
         }
 
         return new \Kernel($environment, (bool) ($options['debug'] ?? true), $context);
+    }
+
+    /**
+     * Creates the tables of the entities in the test database, for a test that needs data.
+     * DAMADoctrineTestBundle rolls the tables and the data back after each test.
+     */
+    protected static function createSchema(): EntityManagerInterface
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $em);
+        new SchemaTool($em)->updateSchema($em->getMetadataFactory()->getAllMetadata());
+
+        return $em;
     }
 }

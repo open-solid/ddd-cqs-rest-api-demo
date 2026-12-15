@@ -29,10 +29,10 @@ applications share the modules of `src/`.
 
 | Context | URL | Content |
 | --- | --- | --- |
-| `admin` | http://admin.store.localhost | The backoffice, with Phem |
-| `api` | http://api.store.localhost | The API, with the Swagger UI at `/` and the health check at `/health` |
+| `admin` | http://admin.store.localhost:8000 | The backoffice, with Phem |
+| `api` | http://api.store.localhost:8000 | The API, with the Swagger UI at `/` and the health check at `/health` |
 
-A proxy on port 80 sends each subdomain to the server of its context. The
+A proxy on port 8000 sends each subdomain to the server of its context. The
 servers are also at http://localhost:8080 (`admin`) and http://localhost:8081
 (`api`).
 

@@ -19,7 +19,7 @@ install: ## Install the PHP dependencies
 build: ## Build the images (FrankenPHP from PR #2636, plus mbstring and Composer)
 	$(DC) build
 
-up: ## Start the apps: admin (http://admin.store.localhost) and api (http://api.store.localhost)
+up: ## Start the apps: admin (http://admin.store.localhost:8000) and api (http://api.store.localhost:8000)
 	$(DC) up -d --wait --remove-orphans
 
 down: ## Stop the app

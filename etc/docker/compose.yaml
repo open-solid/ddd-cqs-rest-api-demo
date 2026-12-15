@@ -18,21 +18,22 @@ services:
         # go build uses -buildvcs=true, so the build needs the .git directory
         BUILDKIT_CONTEXT_KEEP_GIT_DIR: 1
 
-  # The proxy: one subdomain for each context, on port 80 (etc/docker/proxy/Caddyfile).
+  # The proxy: one subdomain for each context, on port 8000 (etc/docker/proxy/Caddyfile).
+  # Port 80 of the computer stays free for other projects.
   # A .localhost name points to the local computer, so /etc/hosts needs no entry.
   proxy:
     image: caddy:2-alpine
     depends_on: [admin, api]
     ports:
-      - "80:80"
+      - "8000:80"
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
     networks:
       default:
-        # The containers can also use the subdomains.
+        # The containers can also use the subdomains, on port 80.
         aliases: [admin.store.localhost, api.store.localhost]
 
-  # The admin context: the backoffice with Phem (http://admin.store.localhost or http://localhost:8080).
+  # The admin context: the backoffice with Phem (http://admin.store.localhost:8000 or http://localhost:8080).
   admin: &app
     image: app-php:pr-2636
     build:
@@ -62,7 +63,7 @@ services:
     volumes:
       - ../../:/app
 
-  # The api context (http://api.store.localhost or http://localhost:8081).
+  # The api context (http://api.store.localhost:8000 or http://localhost:8081).
   api:
     <<: *app
     environment:

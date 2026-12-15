@@ -24,6 +24,7 @@
  * }>
  */
 return [
+    '@fontsource-variable/lexend/index.css' => ['version' => '5.3.1', 'type' => 'css'],
     '@hotwired/stimulus' => ['version' => '3.2.2'],
     '@hotwired/turbo' => ['version' => '8.0.23'],
     '@symfony/stimulus-bundle' => ['path' => '../../vendor/symfony/stimulus-bundle/assets/dist/loader.js'],
