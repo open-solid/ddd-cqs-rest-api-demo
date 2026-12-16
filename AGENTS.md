@@ -400,6 +400,27 @@ src/<Context>/<Module>/
 
 - The image is the stable FrankenPHP image. Its web server runs the `admin`
   and `api` servers.
+- The `admin` and `api` servers run FrankenPHP in the worker mode. A FrankenPHP
+  worker starts the kernel one time and keeps it in memory for all its
+  requests. `x-frankenphp-config` of `etc/docker/compose.yaml` holds the
+  `worker` config, and each server gets it in `FRANKENPHP_CONFIG`.
+- A service lives for many requests in a FrankenPHP worker. Do not keep the
+  data of one request in a property of a service.
+- A FrankenPHP worker starts again when a watched file changes, so a request
+  uses the new code. The `watch` lines of the config name these files: the YAML
+  files, `archon.php` and `bundles.php` of `config/`, the PHP and YAML files of
+  `context/`, the PHP, XML and YAML files of `src/`, the compiled `.phem` files
+  of `var/phem`, and the PHP files of `vendor/composer`, which Composer writes
+  after it installs the packages. Add a `watch` line for a new directory or a
+  new file type.
+- Do not watch a file that the app writes, such as `config/reference.php` or
+  the files of `var/cache`. The kernel writes `config/reference.php` when it
+  builds the container, so the worker would start again and again.
+- A FrankenPHP worker does not watch the `.env` files. Start the servers again
+  after a change of a `.env` file: `make restart`.
+- A FrankenPHP worker cannot start without the packages, and its server then
+  stops. Thus `make up` installs the packages first when `vendor/` does not
+  exist.
 - The `admin` server also runs the two compilers of the admin context, because
   only this context has `.phem` files and Tailwind CSS: `phemc watch`, which
   compiles the `.phem` files, and `tailwind:build --watch`, which builds the
@@ -421,7 +442,9 @@ src/<Context>/<Module>/
   again after a change of a subscriber or of a command that a subscriber
   executes: `make worker`.
 - The output of a compiler is in the log of the `admin` server, and the output
-  of the worker is in the log of the `messenger` server: `make logs`.
+  of the Messenger worker is in the log of the `messenger` server. The log of
+  the `admin` and `api` servers shows each start of the FrankenPHP workers:
+  `make logs`.
 
 ## Tests
 

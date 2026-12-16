@@ -1,5 +1,23 @@
 name: app
 
+# The worker mode of FrankenPHP for the admin and api servers: a worker starts the kernel one time
+# and keeps it in memory for all its requests. The default Caddyfile of the image puts this value
+# in its "frankenphp" block. The worker starts again when a watched file changes: the config, the
+# code of the contexts and of the modules, the compiled .phem files, and the files that Composer
+# writes after it installs the packages. It does not watch var/cache and the .env files. It also
+# does not watch config/reference.php, because the kernel writes that file when it builds the
+# container: the worker would start again and again.
+x-frankenphp-config: &frankenphp-config |
+  worker {
+      file ./public/index.php
+      watch ./config/**/*.yaml
+      watch ./config/{archon,bundles}.php
+      watch ./context/**/*.{php,yaml}
+      watch ./src/**/*.{php,xml,yaml}
+      watch ./var/phem
+      watch ./vendor/composer/*.php
+  }
+
 services:
   # The proxy: one subdomain for each context, with HTTPS on port 443 (etc/docker/proxy/Caddyfile).
   # Port 80 sends a redirect to HTTPS. The certificate comes from mkcert: make certs.
@@ -30,6 +48,7 @@ services:
     environment:
       SERVER_NAME: ":80"
       APP_CONTEXT: admin
+      FRANKENPHP_CONFIG: *frankenphp-config
       SYMFONY_TRUSTED_PROXIES: private_ranges
     ports:
       - "8080:80"
@@ -45,6 +64,7 @@ services:
     environment:
       SERVER_NAME: ":80"
       APP_CONTEXT: api
+      FRANKENPHP_CONFIG: *frankenphp-config
       SYMFONY_TRUSTED_PROXIES: private_ranges
     ports:
       - "8081:80"

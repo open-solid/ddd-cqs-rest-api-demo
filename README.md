@@ -14,9 +14,9 @@ The `Store/Product` module is the reference module. It has three layers:
 - `Infrastructure`: the Doctrine repositories, the XML mappings and the
   projector of the product metrics.
 
-The app runs on FrankenPHP in Docker and stores the data in SQLite. Symfony
-Messenger sends the domain events to its Doctrine transport, and a worker runs
-their subscribers.
+The app runs on FrankenPHP in Docker, in the worker mode, and stores the data
+in SQLite. Symfony Messenger sends the domain events to its Doctrine transport,
+and a Messenger worker runs their subscribers.
 
 ## Requirements
 

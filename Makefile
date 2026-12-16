@@ -8,6 +8,9 @@ PHP = $(DC) exec admin
 # The certificate of the proxy for the HTTPS subdomains.
 CERT = etc/docker/proxy/certs/store.localhost.pem
 
+# The packages. A worker of the admin and api servers cannot start without them.
+VENDOR = vendor/autoload_runtime.php
+
 # The kernel context of the console commands: admin or api.
 k ?= admin
 
@@ -29,7 +32,10 @@ $(CERT):
 	@mkdir -p $(@D)
 	mkcert -cert-file $@ -key-file $(@:.pem=-key.pem) "*.store.localhost"
 
-up: certs ## Start the apps: admin (https://admin.store.localhost) and api (https://api.store.localhost)
+$(VENDOR):
+	$(DC) run --rm --no-deps --entrypoint composer admin install
+
+up: certs $(VENDOR) ## Start the apps: admin (https://admin.store.localhost) and api (https://api.store.localhost)
 	$(DC) up -d --wait --remove-orphans
 
 down: ## Stop the app
