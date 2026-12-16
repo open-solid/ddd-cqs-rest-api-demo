@@ -6,6 +6,7 @@ use App\Shared\Core\Domain\Model\CurrencyCode;
 use App\Store\Product\Domain\Error\InvalidProductName;
 use App\Store\Product\Domain\Error\InvalidProductPrice;
 use App\Store\Product\Domain\Event\ProductCreated;
+use App\Store\Product\Domain\Event\ProductDeleted;
 use App\Store\Product\Domain\Event\ProductPriceChanged;
 use App\Store\Product\Domain\Event\ProductRenamed;
 use App\Store\Product\Domain\Model\Product;
@@ -38,13 +39,15 @@ final class ProductTest extends TestCase
     {
         $id = ProductId::generate();
 
-        $product = ProductMother::create(id: $id, name: 'Keyboard', pullEvents: false);
+        $product = ProductMother::create(id: $id, name: 'Keyboard', amount: 4999, currency: 'USD', pullEvents: false);
 
         $events = $product->pullDomainEvents();
         self::assertCount(1, $events);
         self::assertInstanceOf(ProductCreated::class, $events[0]);
         self::assertSame($id->value, $events[0]->aggregateId);
         self::assertSame('Keyboard', $events[0]->name);
+        self::assertSame(4999, $events[0]->amount);
+        self::assertSame('USD', $events[0]->currency);
     }
 
     public function testPullDomainEventsRemovesTheRecordedEvents(): void
@@ -128,6 +131,8 @@ final class ProductTest extends TestCase
         self::assertSame($product->id->value, $events[0]->aggregateId);
         self::assertSame(5999, $events[0]->amount);
         self::assertSame('EUR', $events[0]->currency);
+        self::assertSame(4999, $events[0]->previousAmount);
+        self::assertSame('USD', $events[0]->previousCurrency);
     }
 
     public function testChangePriceWithTheSamePriceRecordsNoEvent(): void
@@ -139,5 +144,19 @@ final class ProductTest extends TestCase
 
         self::assertSame($price, $product->price);
         self::assertSame([], $product->pullDomainEvents());
+    }
+
+    public function testDeleteRecordsProductDeletedWithThePrice(): void
+    {
+        $product = ProductMother::create(amount: 4999, currency: 'USD');
+
+        $product->delete();
+
+        $events = $product->pullDomainEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(ProductDeleted::class, $events[0]);
+        self::assertSame($product->id->value, $events[0]->aggregateId);
+        self::assertSame(4999, $events[0]->amount);
+        self::assertSame('USD', $events[0]->currency);
     }
 }

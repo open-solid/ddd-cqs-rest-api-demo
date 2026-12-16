@@ -1,73 +1,69 @@
 name: app
 
 services:
-  # Build-only service: the base image. The php service builds on top of it.
-  frankenphp:
-    image: app-frankenphp:pr-2636
-    profiles: [build]
-    build:
-      # FrankenPHP built from source at the head commit of https://github.com/php/frankenphp/pull/2636
-      # (background workers + vars + tasks: #2617, #2635, #2636).
-      context: https://github.com/nicolas-grekas/frankenphp.git#07d4a013bda836aa6d893aef45d571136dc557ee
-      target: runner
-      additional_contexts:
-        php-base: docker-image://php:8.6-zts-trixie
-        golang-base: docker-image://golang:1.27
-      args:
-        FRANKENPHP_VERSION: pr-2636-07d4a013
-        # go build uses -buildvcs=true, so the build needs the .git directory
-        BUILDKIT_CONTEXT_KEEP_GIT_DIR: 1
-
-  # The proxy: one subdomain for each context, on port 8000 (etc/docker/proxy/Caddyfile).
-  # Port 80 of the computer stays free for other projects.
+  # The proxy: one subdomain for each context, with HTTPS on port 443 (etc/docker/proxy/Caddyfile).
+  # Port 80 sends a redirect to HTTPS. The certificate comes from mkcert: make certs.
   # A .localhost name points to the local computer, so /etc/hosts needs no entry.
   proxy:
     image: caddy:2-alpine
     depends_on: [admin, api]
     ports:
-      - "8000:80"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./proxy/certs:/etc/caddy/certs:ro
     networks:
       default:
-        # The containers can also use the subdomains, on port 80.
+        # The containers can also use the subdomains, but they do not trust the certificate.
         aliases: [admin.store.localhost, api.store.localhost]
 
-  # The admin context: the backoffice with Phem (http://admin.store.localhost:8000 or http://localhost:8080).
-  admin: &app
-    image: app-php:pr-2636
+  # The admin context: the backoffice with Phem (https://admin.store.localhost or http://localhost:8080).
+  admin:
+    image: app-php
     build:
       context: .
-      additional_contexts:
-        frankenphp: service:frankenphp
+    volumes:
+      - ../../:/app
+    init: true
     environment:
       SERVER_NAME: ":80"
       APP_CONTEXT: admin
-      # The background workers of the admin context: bin/worker.php runs the service that has the
-      # name of the worker (context/admin/src/Infrastructure/Worker).
-      FRANKENPHP_CONFIG: |
-        # Compiles the .phem files to var/phem, and compiles them again when you save them.
-        worker {
-          file /app/bin/worker.php
-          name phemc
-          background
-        }
-        # Builds the CSS with Tailwind, and builds it again when a source changes.
-        worker {
-          file /app/bin/worker.php
-          name tailwind
-          background
-        }
+      SYMFONY_TRUSTED_PROXIES: private_ranges
     ports:
       - "8080:80"
+    entrypoint: /app/etc/docker/admin/entrypoint.sh
+
+  # The api context (https://api.store.localhost or http://localhost:8081).
+  api:
+    image: app-php
+    build:
+      context: .
     volumes:
       - ../../:/app
-
-  # The api context (http://api.store.localhost:8000 or http://localhost:8081).
-  api:
-    <<: *app
     environment:
       SERVER_NAME: ":80"
       APP_CONTEXT: api
+      SYMFONY_TRUSTED_PROXIES: private_ranges
     ports:
       - "8081:80"
+
+  # The Messenger worker: it consumes the domain events of all contexts from the Doctrine
+  # transport and runs their subscribers. The subscribers are in src/, which all contexts share,
+  # so the worker runs in one context. It keeps its code in memory: "make worker" starts it again.
+  messenger:
+    image: app-php
+    build:
+      context: .
+    volumes:
+      - ../../:/app
+    # The init process sends the stop signal to the worker.
+    init: true
+    restart: unless-stopped
+    # The health check of the image asks the web server, which does not run here.
+    healthcheck:
+      disable: true
+    environment:
+      APP_CONTEXT: admin
+    entrypoint: /app/etc/docker/messenger/entrypoint.sh

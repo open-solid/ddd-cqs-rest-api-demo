@@ -18,6 +18,7 @@ final readonly class DeleteProductHandler
     public function __invoke(DeleteProduct $command): void
     {
         $product = $this->finder->find($command->id);
+        $product->delete();
 
         $this->products->remove($product);
     }

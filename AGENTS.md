@@ -36,16 +36,23 @@ application that uses the endpoints of the `api` context.
   (`var/log/<context>`).
 - `etc/` holds the other configuration files and the devops files:
   - `etc/docker/compose.yaml` is the Docker Compose file. It has one server
-    for each context: `admin` (http://admin.store.localhost:8000, port 8080)
-    and `api` (http://api.store.localhost:8000, port 8081). The `proxy` server
-    is on port 8000. It sends each subdomain
-    to the server of its context, with `etc/docker/proxy/Caddyfile`. Add the subdomain
+    for each context: `admin` (https://admin.store.localhost, port 8080) and `api`
+    (https://api.store.localhost, port 8081). The `proxy` server ends HTTPS and
+    sends each subdomain
+    to the server of its context, with `etc/docker/proxy/Caddyfile`. Its
+    certificate for `*.store.localhost` comes from mkcert: `make certs` creates
+    it in `etc/docker/proxy/certs`, which Git ignores. The servers of the
+    contexts trust the proxy with `SYMFONY_TRUSTED_PROXIES`, so a request has
+    the `https` scheme. Add the subdomain
     of a new context there and to the aliases of the `proxy` server. A
     `.localhost` name points to the local computer, so `/etc/hosts` needs no
-    entry. The `admin` server also runs
-    the `phemc` and `tailwind` background workers of FrankenPHP, which compile
-    the `.phem` files and the CSS of the admin context again on each change.
-  - `etc/docker/Dockerfile` adds `mbstring` and Composer to the FrankenPHP image.
+    entry. The `admin` server also compiles the `.phem` files and the CSS of
+    the admin context again on each change. The `messenger` server runs the
+    subscribers of the domain events.
+  - `etc/docker/Dockerfile` adds `mbstring`, `pcntl`, `zip` and Composer to
+    the stable FrankenPHP image (`dunglas/frankenphp`).
+  - `etc/docker/<server>/` holds the files of one server of the Compose file,
+    such as its `entrypoint.sh`.
   - `etc/phpunit/phpunit.dist.xml` is the PHPUnit configuration.
   - `etc/phpstan/phpstan.dist.neon` is the PHPStan configuration.
 - The `Makefile` stays at the root and is the entry point for the commands.
@@ -65,11 +72,12 @@ src/<Context>/<Module>/
 ├── Domain/
 │   ├── Error/                       # domain errors
 │   ├── Event/                       # domain events
-│   ├── Model/                       # aggregate, entities, value objects
+│   ├── Model/                       # aggregate, entities, value objects, read models
 │   │   └── Props/                   # input DTOs of the aggregate
 │   └── Repository/                  # repository interfaces
 └── Infrastructure/
     ├── Persistence/Doctrine/        # repository implementations
+    ├── Projection/                  # projectors of the read models
     ├── Resources/config/
     │   ├── doctrine/mapping/        # Doctrine ORM XML mappings
     │   ├── packages/                # package config of the module
@@ -119,9 +127,70 @@ src/<Context>/<Module>/
 - A method that changes the aggregate returns early when the new value equals
   the current value. Thus the method records no event when nothing changes.
 - A handler does not publish events. The publication of the recorded events is
-  a task of the command bus middleware.
+  a task of the command bus middleware of OpenSolid (`publish_domain_events`).
+  It takes the events of the aggregates after the handler, in the transaction
+  of the command.
+- Symfony Messenger sends each event to the `async` transport: the Doctrine
+  transport of `MESSENGER_TRANSPORT_DSN`, which is the `messenger_messages`
+  table. The event is in the transaction of the command. Thus a command that
+  fails publishes no event, and a command that commits loses no event.
 - A subscriber is a class with `#[AsDomainEventSubscriber]` and an `__invoke()`
-  method that takes the event.
+  method that takes the event. A union type subscribes it to many events.
+- The subscribers run in the Messenger worker, which is the `messenger` server
+  of Docker Compose. A request and a console command do not wait for the
+  subscribers.
+- A test has no worker. The `async` transport is `sync://` in the `test`
+  environment (`config/packages/messenger.yaml`), so the subscribers run
+  before the command returns.
+- An error of a subscriber does not fail the command. Messenger gives the event
+  to the subscriber again, 3 times. Then the event goes to the `failed`
+  transport: `make console c="messenger:failed:show"` shows it, and
+  `make console c="messenger:failed:retry"` consumes it again.
+- A subscriber that changes the state calls `CommandBus::execute()`, so the
+  change has its own transaction.
+- An event holds all the values that a subscriber needs for its change, because
+  the events of two commands can arrive in another order, and a subscriber
+  cannot read a deleted aggregate. `ProductPriceChanged` holds the price before
+  the change, and `ProductDeleted` holds the price at the deletion.
+- A handler that deletes an aggregate calls its `delete()` method before
+  `remove()`, so the aggregate records the event of the deletion.
+
+## Projections
+
+- A projection is a read model that the domain events keep up to date. A query
+  reads it, so no query counts the current data. `ProductMetrics` is the
+  reference projection: the numbers of the dashboard.
+- The read model is a class in `Domain/Model`, such as `ProductMetrics`: the
+  numbers of the products of one currency. Doctrine ORM maps it in XML, as it
+  maps an aggregate, so `make db-update` creates its table. The read model is
+  not an aggregate: it has a public constructor, no Props DTO and no events.
+  Its methods make relative changes, such as `increase()` and `decrease()`.
+- The read model has its own repository: an interface in `Domain/Repository`,
+  such as `ProductMetricsRepository`, and a Doctrine implementation in
+  `Infrastructure/Persistence/Doctrine`, such as
+  `DoctrineProductMetricsRepository`. Do not use DBAL or SQL for a read model.
+- The use cases of the read model are in `Application/<ReadModel>`, such as
+  `Application/ProductMetrics/Find` and `Application/ProductMetrics/Increase`.
+- The projector is a subscriber in `Infrastructure/Projection`, such as
+  `ProductMetricsProjector`. It does not use the repository: it executes one
+  command for each change, such as `IncreaseProductMetrics`, so the change has
+  its own transaction. It uses only the values of the event. Each change is
+  relative, such as one product more in a currency. Thus the result is the
+  same when the events arrive in another order.
+- Many workers can run, so a handler that changes a read model gets it
+  with a repository method that locks its row, such as
+  `ProductMetricsRepository::ofCurrency()`. The method uses
+  `LockMode::PESSIMISTIC_WRITE`. Another worker then waits for the commit, and
+  no change is lost. The handler adds the read model when the method returns
+  `null`.
+- A number of a read model can be wrong for a short time, when the events
+  arrive out of order. `ProductMetrics` keeps a number that is zero or less,
+  and the query does not return it.
+- A projection has a rebuild command in `Application/<ReadModel>/Rebuild`, and
+  a console command for it in a context:
+  `make console c="app:product-metrics:rebuild"`. Run it for the data that is
+  older than the projection, and after the loss of an event.
+- A page that reads a projection can show a change a moment later.
 
 ## Commands and queries
 
@@ -172,7 +241,8 @@ src/<Context>/<Module>/
 
 - The presentation code of a context is in `context/<context>/src/Presentation`.
   Organize it by aggregate, such as
-  `context/admin/src/Presentation/Product/ProductsPage.phem`.
+  `context/api/src/Presentation/Health/GetHealthEndpoint.php`. The admin
+  context has one directory for each kind of file first.
 - A page or a controller calls a use case through `QueryBus::ask()` or
   `CommandBus::execute()`. It does not use a repository or a handler directly.
 - A context does not use the code of another context.
@@ -181,18 +251,31 @@ src/<Context>/<Module>/
 
 - Only the admin context uses Phem. Its pages are Phem components: `.phem`
   files that `phemc` compiles to `var/phem`.
+- `context/admin/src/Presentation` has four directories:
+  - `Ui/` holds the `.phem` files only. The layout components are at its
+    root: `AdminLayout.phem` and `Document.phem`.
+    Organize the other files by aggregate, such as
+    `Ui/Product/ProductsPage.phem`.
+  - `Console/` holds the console commands, such as
+    `RebuildProductMetricsCommand`.
+  - `Model/` holds the DTOs and the enums of the components, such as
+    `ProductDraft` and `ButtonVariant`.
+  - `Services/` holds the other PHP services, such as `ProductLookup`.
 - Read the Phem docs of the installed version before you write a `.phem` file:
   `vendor/bin/phemc docs cheatsheet`, `vendor/bin/phemc search "<task>"` and
   `vendor/bin/phemc components <name>`. Run them in the admin container.
-- `context/admin/src/Presentation/Layout` holds `Document` (the HTML document),
-  `AdminLayout` (the menu on the left) and `ConfirmDialog`. Each admin page
+- `context/admin/src/Presentation/Ui/AdminLayout.phem` is the layout of the
+  admin: the menu on the left and the page on the right. Each admin page
   renders in `AdminLayout`. Add a menu item there for a new section.
+- `Document` (the HTML document) is next to `AdminLayout`, at the root of
+  `context/admin/src/Presentation/Ui`. `AdminLayout` holds the confirm dialog
+  of the page.
 - Keep the search, the filters and the page number in the URL, with
   `#[State, Url]`. These values come from the user. Convert them to value
   objects in the component and ignore the values that are not valid.
 - Use the Phem UI components (`Phem\Ui`) for the controls. Enable the Stimulus
   controller of a new component in `context/admin/assets/controllers.json`.
-- `context/admin/src/Presentation/Common` holds the components that all the
+- `context/admin/src/Presentation/Ui/Common` holds the components that all the
   admin pages share, such as `ButtonLink`, `ConfirmButton` and the icons of
   `Icons.phem`.
 - `context/admin/assets/styles/app.css` sets the look of the admin with the
@@ -216,14 +299,15 @@ src/<Context>/<Module>/
   shares of a total as a list of rows, each with a name, a bar and a count,
   such as `ShareMeter`. The bars have one color, and the text has the text
   colors. Do not use a pie or a ring for each row.
-- Use the `Button` of `Presentation/Common`, not the `Button` of `Phem\Ui`. It
+- Use the `Button` of `Presentation/Ui/Common`, not the `Button` of `Phem\Ui`. It
   replaces the Phem UI button, and it has the props `variant` (`outline`,
   `primary`, `ghost`), `size` (`md`, `icon`, `icon-sm`) and `danger`.
   `ButtonLink` and `ConfirmButton` have the same props. Do not write the
   classes of a look at a button: `ButtonVariant::classes()` holds the recipe,
   with `Phem\variants()`. Add a look there, as a value of an axis or as a
   compound variant.
-- A component with more than one look gets a backed enum prop. One axis needs
+- A component with more than one look gets a backed enum prop. The enum is in
+  `Presentation/Model`. One axis needs
   only a method of the enum with a `match`. Two axes or more need a recipe
   with `Phem\variants()`.
 - A button of a table row, of the page buttons or of a toast shows an icon
@@ -240,7 +324,8 @@ src/<Context>/<Module>/
   value, such as `ProductForm::FROM_DASHBOARD`, so the form goes back to it.
 - A form keeps the values of its fields in a draft: a DTO in a `#[State]`
   property with `#[Assert\Valid]`, such as `ProductDraft`. The draft is a plain
-  PHP class in a `.php` file, so it does not use a class of a `.phem` file.
+  PHP class in `Presentation/Model`, so it does not use a class of a `.phem`
+  file.
 - Check the values with Validator constraints on the properties of the draft.
   Give each constraint a message for the user. Use `Assert\Sequentially` when a
   property has many rules, so a field shows one error. The submit handler has
@@ -250,7 +335,7 @@ src/<Context>/<Module>/
   the values of the valid draft to value objects, and it does not catch the
   errors of the value objects.
 - Use `ConfirmButton` for an action that deletes data. It asks in the
-  `ConfirmDialog` of `AdminLayout`.
+  confirm dialog of `AdminLayout`.
 - Report the result of a command with a toast: `$reply->toast->success()`.
   `AdminLayout` holds the `ToastViewport`.
 - A page with an id in its URL finds the entity in its `mount()`, with a lookup
@@ -275,25 +360,32 @@ src/<Context>/<Module>/
 - An endpoint has a test in `tests/context/api/Presentation/<Subject>`. The
   test extends `Api\Tests\ApiKernelTestCase` and sends a request to the kernel.
 
-### Background workers (FrankenPHP)
+### Workers (Docker Compose)
 
-- A background worker is a long task that the web server of a context runs,
-  such as a watch process. It follows the approach of
-  https://github.com/nicolas-grekas/frankenphp-background-workers-warsaw2026.
-- Declare the worker in the `FRANKENPHP_CONFIG` value of the server in
-  `etc/docker/compose.yaml`, with the `background` option, the `bin/worker.php`
-  file and a name. Only the `admin` server has workers.
-- `bin/worker.php` starts the kernel of the context and runs the service that
-  has the name of the worker.
-- `src/Shared/Core/Infrastructure/Worker` holds the generic classes:
-  `BackgroundWorker` (the interface), `BackgroundWorkers` (runs a worker by its
-  name) and `WatchWorker` (keeps one watch process alive).
-- The service of a worker is in `context/<context>/src/Infrastructure/Worker`. It implements
-  `BackgroundWorker` and has `#[AsTaggedItem('<name>')]`. Extend `WatchWorker`
-  for a watch process, such as `PhemcWorker` and `TailwindWorker`.
-- A worker calls `ready()` on its handle after it starts, and leaves its loop
-  when `wait()` returns `false`.
-- The output of a worker is in the log of the server: `make logs`.
+- The image is the stable FrankenPHP image. Its web server runs the `admin`
+  and `api` servers.
+- The `admin` server also runs the two compilers of the admin context, because
+  only this context has `.phem` files and Tailwind CSS: `phemc watch`, which
+  compiles the `.phem` files, and `tailwind:build --watch`, which builds the
+  CSS. Its entrypoint, `etc/docker/admin/entrypoint.sh`, starts each compiler
+  with the `compile` function, and then starts the web server as the main
+  process. The function starts a compiler again when it stops.
+- The `messenger` server runs the Messenger worker:
+  `messenger:consume async`. It consumes the domain events of all contexts. It
+  has its own container, with a restart when the worker stops and no health
+  check. Its entrypoint is `etc/docker/messenger/entrypoint.sh`.
+- Do not write a script in `etc/docker/compose.yaml`. A server that does not
+  run the default command of the image has an entrypoint script in
+  `etc/docker/<server>/entrypoint.sh`, and the Compose file names it in
+  `entrypoint`. The script is executable, and its last command starts the main
+  process with `exec`.
+- Add a process that only one context needs to the entrypoint of the server of
+  that context. Give a process that all contexts use its own server.
+- The Messenger worker keeps its code and its container in memory. Start it
+  again after a change of a subscriber or of a command that a subscriber
+  executes: `make worker`.
+- The output of a compiler is in the log of the `admin` server, and the output
+  of the worker is in the log of the `messenger` server: `make logs`.
 
 ## Tests
 
@@ -306,7 +398,14 @@ src/<Context>/<Module>/
   not start the kernel and does not use a database.
 - Do not mock the repository. Use the in-memory repository in
   `tests/<Context>/<Module>/Domain/Repository`, such as
-  `InMemoryProductRepository`.
+  `InMemoryProductRepository`. A read model has an in-memory repository also,
+  such as `InMemoryProductMetricsRepository`.
+- The test of a projector gives the projector a stub of `CommandBus` and
+  asserts the commands that the projector executed. The tests of the handlers
+  assert the numbers.
+- The test of a page that reads a projection changes the data with
+  `CommandBus::execute()`, so the projector runs. The tests have no Messenger
+  worker: the subscribers run before the command returns.
 - Create an aggregate for a test with its Object Mother, such as
   `ProductMother::create()`.
 - Test the unhappy paths also. Each rule of a value object has a test for the
@@ -319,7 +418,7 @@ src/<Context>/<Module>/
 - When an operation fails, assert that the state did not change and that the
   aggregate recorded no event.
 - Call the handler directly in a handler test: `$handler(new CreateProduct(...))`.
-- An admin page has a test in `tests/context/admin/Presentation/<Aggregate>`.
+- An admin page has a test in `tests/context/admin/Presentation/Ui/<Aggregate>`.
   The test extends `Admin\Tests\AdminKernelTestCase`, which starts the kernel
   of the admin context. It uses `Phem\Test\InteractsWithPhem` and opens the
   page with `visit()`. It creates the schema and the data in `setUp()`.
@@ -336,6 +435,10 @@ src/<Context>/<Module>/
 
 ## Configuration
 
-- `opensolid.bus.strategy` selects the bus. The value here is `native`, because
-  `symfony/messenger` is not installed. `bin/console debug:config opensolid`
-  shows the resolved configuration.
+- `opensolid.bus.strategy` selects the bus. The value here is `symfony`, which
+  is the default when `symfony/messenger` is installed. OpenSolid then
+  configures the buses, the transports and the routing of Messenger.
+  `bin/console debug:config opensolid` and `bin/console debug:messenger` show
+  the resolved configuration.
+- `config/packages/messenger.yaml` holds only the changes to the Messenger
+  configuration of OpenSolid, such as the `sync://` transport of the tests.

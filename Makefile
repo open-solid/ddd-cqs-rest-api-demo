@@ -1,9 +1,12 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start install build up down restart ps logs sh console cc db-update phem check test stan version
+.PHONY: help start install build certs up down restart worker ps logs sh console cc db-update phem check test stan version
 
 DC  = docker compose -f etc/docker/compose.yaml
 PHP = $(DC) exec admin
+
+# The certificate of the proxy for the HTTPS subdomains.
+CERT = etc/docker/proxy/certs/store.localhost.pem
 
 # The kernel context of the console commands: admin or api.
 k ?= admin
@@ -16,16 +19,26 @@ start: up install db-update ## Install, start the app and update the database: t
 install: ## Install the PHP dependencies
 	$(PHP) composer install
 
-build: ## Build the images (FrankenPHP from PR #2636, plus mbstring and Composer)
+build: ## Build the app image (the stable FrankenPHP image, plus mbstring, pcntl, zip and Composer)
 	$(DC) build
 
-up: ## Start the apps: admin (http://admin.store.localhost:8000) and api (http://api.store.localhost:8000)
+certs: $(CERT) ## Create the HTTPS certificate of the proxy with mkcert, when it does not exist
+
+$(CERT):
+	@command -v mkcert >/dev/null || { echo "mkcert is not installed. Install it and run \"mkcert -install\": https://github.com/FiloSottile/mkcert"; exit 1; }
+	@mkdir -p $(@D)
+	mkcert -cert-file $@ -key-file $(@:.pem=-key.pem) "*.store.localhost"
+
+up: certs ## Start the apps: admin (https://admin.store.localhost) and api (https://api.store.localhost)
 	$(DC) up -d --wait --remove-orphans
 
 down: ## Stop the app
 	$(DC) down
 
 restart: down up ## Restart the app
+
+worker: ## Start the Messenger worker again, after a change of a subscriber or of its command
+	$(DC) restart messenger
 
 ps: ## Show the containers
 	$(DC) ps

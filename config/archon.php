@@ -12,7 +12,7 @@ return static function (Architecture $architecture): void {
     $architecture
         ->module('Shared.Core')
             ->namespace('App\Shared\Core')
-            ->exports('Domain', 'Infrastructure\Worker')
+            ->exports('Domain')
         ->module('Store.Product')
             ->namespace('App\Store\Product')
             ->imports('Shared.Core')

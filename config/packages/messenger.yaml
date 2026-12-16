@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../schema.json
+
+# OpenSolid configures Messenger (vendor/open-solid/core/config/packages/messenger.php): the
+# command bus, the query bus and the event bus, the "sync", "async" and "failed" transports, and
+# the routing. A command and a query run at once. A domain event goes to the "async" transport:
+# the Doctrine transport of MESSENGER_TRANSPORT_DSN. The "messenger" server of Docker Compose
+# consumes it (etc/docker/compose.yaml). An event that fails after its retries goes to the
+# "failed" transport.
+when@test:
+    messenger:
+        transports:
+            # A test has no worker: the subscribers of an event run before the command returns.
+            async: 'sync://'

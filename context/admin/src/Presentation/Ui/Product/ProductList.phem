@@ -1,0 +1,166 @@
+<?phem
+
+namespace Admin\Presentation\Ui\Product;
+
+use App\Store\Product\Application\Product\Search\{SearchProducts, ProductListItem};
+use App\Shared\Core\Domain\Error\InvalidCurrencyCode;
+use App\Shared\Core\Domain\Model\{CurrencyCode, Pagination, SearchTerm};
+use OpenSolid\Core\Application\Query\Bus\QueryBus;
+use OpenSolid\Core\Domain\Repository\Paginator;
+use Phem\Attribute\{Component, Prop};
+use Phem\Node;
+
+use function Admin\Presentation\Ui\Common\{Button, ButtonLink, ChevronLeftIcon, ChevronRightIcon, ConfirmButton, PencilIcon, TrashIcon};
+
+/**
+ * One page of the products, with the actions of each product and the buttons that change the
+ * page. It has no state, so it asks for the products again in each render: after a change of the
+ * search, of the filter or of the page number, and after a change of a product.
+ */
+#[Component]
+final class ProductList
+{
+    /** A part of the product name, or '' for all names. It comes from the URL. */
+    #[Prop] public string $search = '';
+
+    /** The currency of the price, or '' for all currencies. It comes from the URL. */
+    #[Prop] public string $currency = '';
+
+    #[Prop] public int $page = 1;
+
+    /** The handler of the page that changes the page number. */
+    #[Prop] public \Closure $onPage;
+
+    /**
+     * The handler of the page that deletes the product of an id. Its second argument is true when
+     * the delete empties the page of the list.
+     */
+    #[Prop] public \Closure $onDelete;
+
+    /** @var Paginator<ProductListItem> */
+    public Paginator $products;
+
+    /** The position of the first product of the page in the full list, from 1. */
+    public int $first = 0;
+
+    public function mount(QueryBus $queryBus): void
+    {
+        $this->products = $queryBus->ask(new SearchProducts(
+            new Pagination(max(1, $this->page)),
+            self::searchTerm($this->search),
+            self::currencyCode($this->currency),
+        ));
+        $this->first = ($this->products->getCurrentPage() - 1) * $this->products->getItemsPerPage() + 1;
+    }
+
+    public function render(): Node
+    {
+        $total = $this->products->getTotalItems();
+        $count = \count($this->products);
+        $current = $this->products->getCurrentPage();
+        $last = $this->products->getLastPage();
+        $to = $this->first + $count - 1;
+        $fromList = ProductForm::FROM_LIST;
+        // The delete of the only product of a page after the first leaves a page with no products.
+        $emptiesPage = 1 === $count && $current > 1;
+
+        if (0 === $count) {
+            return (
+                <section aria-label="Products" className="rounded-popup bg-background px-6 py-12 text-center">
+                    {% if total > 0 %}
+                        <p className="font-medium">Page {{ current }} has no products</p>
+                        <p className="mt-1 text-sm text-muted-foreground">The list has {{ last }} {{ last == 1 ? 'page' : 'pages' }}.</p>
+                        <div className="mt-4 flex justify-center">
+                            <Button onClick={{ onPage(1) }} className="bg-card">Go to the first page</Button>
+                        </div>
+                    {% else %}
+                        <p className="font-medium">No products found</p>
+                        <p className="mt-1 text-sm text-muted-foreground">Change the search or the filter to see more products.</p>
+                    {% endif %}
+                </section>
+            );
+        }
+
+        return (
+            <section aria-label="Products" className="flex flex-col gap-4">
+                <div className="overflow-x-auto rounded-popup bg-background">
+                    <table className="w-full text-left text-sm">
+                        <thead className="text-muted-foreground">
+                            <tr>
+                                <th scope="col" className="px-5 py-3 font-normal">Name</th>
+                                <th scope="col" className="px-5 py-3 text-right font-normal">Price</th>
+                                <th scope="col" className="px-5 py-3 font-normal">Currency</th>
+                                <th scope="col" className="px-5 py-3 font-normal">Created</th>
+                                <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in products %}
+                                <tr key={{ product.id }} className="border-t border-border">
+                                    <th scope="row" className="px-5 py-2 font-normal">
+                                        <a href={{ path(ProductPage, {id: product.id}) }} className="rounded-sm hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{{ product.name }}</a>
+                                    </th>
+                                    <td className="px-5 py-2 text-right tabular-nums">{{ (product.amount / 100)|number_format(2) }}</td>
+                                    <td className="px-5 py-2">
+                                        <span className="inline-flex rounded-full bg-card px-2.5 py-1 text-xs text-primary">{{ product.currency }}</span>
+                                    </td>
+                                    <td className="px-5 py-2 text-muted-foreground">{{ product.createdAt|date('Y-m-d') }}</td>
+                                    <td className="px-3 py-2">
+                                        <div className="flex justify-end gap-1">
+                                            <ButtonLink href={{ path(EditProductPage, {id: product.id, from: fromList}) }} modal aria-label="Edit {{ product.name }}" title="Edit" variant="ghost" size="icon">
+                                                <PencilIcon className="size-4" />
+                                            </ButtonLink>
+                                            <ConfirmButton onClick={{ onDelete(product.id, emptiesPage) }} message="Delete the product “{{ product.name }}”?" accept="Delete" aria-label="Delete {{ product.name }}" title="Delete" variant="ghost" size="icon" danger>
+                                                <TrashIcon className="size-4" />
+                                            </ConfirmButton>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3">
+                    <p role="status" className="text-sm text-muted-foreground">{{ first }}–{{ to }} of {{ total }} {{ total == 1 ? 'product' : 'products' }}</p>
+                    <div className="flex items-center gap-3">
+                        <Button onClick={{ onPage(current - 1) }} disabled={{ current <= 1 }} aria-label="Previous page" title="Previous page" size="icon">
+                            <ChevronLeftIcon className="size-4" />
+                        </Button>
+                        <span className="text-sm">Page {{ current }} of {{ last }}</span>
+                        <Button onClick={{ onPage(current + 1) }} disabled={{ current >= last }} aria-label="Next page" title="Next page" size="icon">
+                            <ChevronRightIcon className="size-4" />
+                        </Button>
+                    </div>
+                </nav>
+            </section>
+        );
+    }
+
+    /**
+     * The search of the URL as a value object: null for an empty text, and a text that is too
+     * long loses its end.
+     */
+    private static function searchTerm(string $search): ?SearchTerm
+    {
+        $search = mb_substr(trim($search), 0, SearchTerm::MAX_LENGTH);
+
+        return '' === trim($search) ? null : new SearchTerm($search);
+    }
+
+    /**
+     * The currency of the URL as a value object: null for no currency and for a text that is
+     * not a currency code.
+     */
+    private static function currencyCode(string $currency): ?CurrencyCode
+    {
+        if ('' === $currency) {
+            return null;
+        }
+
+        try {
+            return new CurrencyCode($currency);
+        } catch (InvalidCurrencyCode) {
+            return null;
+        }
+    }
+}

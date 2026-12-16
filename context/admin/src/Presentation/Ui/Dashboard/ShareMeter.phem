@@ -1,0 +1,27 @@
+<?phem
+
+namespace Admin\Presentation\Ui\Dashboard;
+
+use Phem\Attribute\Component;
+use Phem\Node;
+
+/**
+ * One row of a list of shares: the name, a bar for the share of the total and the count. The
+ * bars of the rows have one color, and the track of a bar is a light step of that color. The bar
+ * is decorative: the text gives the name and the count.
+ *
+ * @param int $share the share of the total, from 0 to 100
+ */
+#[Component]
+function ShareMeter(string $name, int $count, int $share): Node
+{
+    return (
+        <>
+            <span className="text-sm">{{ name }}</span>
+            <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-primary/15">
+                <span className="block h-full rounded-full bg-primary" style="width: {{ share }}%"></span>
+            </span>
+            <span className="text-right text-sm tabular-nums">{{ count }}</span>
+        </>
+    );
+}

@@ -1,13 +1,20 @@
-# The proxy: it sends each subdomain to the server of its context.
+# The proxy: it ends HTTPS and sends each subdomain to the server of its context.
+# A request on port 80 gets a redirect to HTTPS.
 {
-	auto_https off
 	admin off
 }
 
-http://admin.store.localhost {
+# The certificate of mkcert for *.store.localhost: make certs.
+(certificate) {
+	tls /etc/caddy/certs/store.localhost.pem /etc/caddy/certs/store.localhost-key.pem
+}
+
+admin.store.localhost {
+	import certificate
 	reverse_proxy admin:80
 }
 
-http://api.store.localhost {
+api.store.localhost {
+	import certificate
 	reverse_proxy api:80
 }

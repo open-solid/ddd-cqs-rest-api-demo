@@ -25,3 +25,5 @@
 /public/assets/
 /context/admin/assets/vendor/
 ###< symfony/asset-mapper ###
+
+/etc/docker/proxy/certs/

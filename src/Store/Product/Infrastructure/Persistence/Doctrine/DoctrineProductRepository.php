@@ -40,4 +40,20 @@ final readonly class DoctrineProductRepository implements ProductRepository
     {
         return LazyCriteriaCollection::for($this->em, Product::class, $criteria);
     }
+
+    public function countByCurrency(): array
+    {
+        $rows = $this->em
+            ->createQuery(sprintf('SELECT p.price.currency AS currency, COUNT(p.id) AS products FROM %s p GROUP BY p.price.currency', Product::class))
+            ->getScalarResult();
+        $counts = [];
+
+        foreach ($rows as $row) {
+            if (\is_array($row) && \is_string($row['currency'] ?? null) && is_numeric($row['products'] ?? null)) {
+                $counts[$row['currency']] = (int) $row['products'];
+            }
+        }
+
+        return $counts;
+    }
 }

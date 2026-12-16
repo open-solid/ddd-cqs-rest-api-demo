@@ -6,6 +6,7 @@ use App\Store\Product\Application\Product\Delete\DeleteProduct;
 use App\Store\Product\Application\Product\Delete\DeleteProductHandler;
 use App\Store\Product\Application\Product\Find\ProductFinder;
 use App\Store\Product\Domain\Error\ProductNotFound;
+use App\Store\Product\Domain\Event\ProductDeleted;
 use App\Store\Product\Domain\Model\ProductId;
 use App\Tests\Store\Product\Domain\Model\ProductMother;
 use App\Tests\Store\Product\Domain\Repository\InMemoryProductRepository;
@@ -26,6 +27,19 @@ final class DeleteProductHandlerTest extends TestCase
         self::assertSame($other, $products->ofId($other->id));
     }
 
+    public function testKeepsTheProductDeletedEventForTheCommandBus(): void
+    {
+        $product = ProductMother::create();
+        $products = new InMemoryProductRepository($product);
+        $handler = new DeleteProductHandler(new ProductFinder($products), $products);
+
+        $handler(new DeleteProduct($product->id));
+
+        $events = $product->pullDomainEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(ProductDeleted::class, $events[0]);
+    }
+
     public function testThrowsWhenTheProductDoesNotExist(): void
     {
         $other = ProductMother::create();
@@ -41,6 +55,7 @@ final class DeleteProductHandlerTest extends TestCase
         }
 
         self::assertSame($other, $products->ofId($other->id));
+        self::assertSame([], $other->pullDomainEvents());
     }
 
     public function testThrowsWhenTheProductWasDeletedBefore(): void

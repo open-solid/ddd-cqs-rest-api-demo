@@ -1,0 +1,36 @@
+<?phem
+
+namespace Admin\Presentation\Ui\Common;
+
+use Admin\Presentation\Model\{ButtonSize, ButtonVariant};
+use Phem\Attribute\Component;
+use Phem\{Html, Node};
+
+/**
+ * A link with the look of a button, with the looks of ButtonVariant. Use it for an action that
+ * opens a page, because a link keeps its semantics: the user can open it in a new tab.
+ *
+ * @param bool $modal  true opens the page of the link in a modal over the current page
+ * @param bool $danger true for an action that deletes data
+ */
+#[Component]
+function ButtonLink(
+    string $href,
+    bool $modal = false,
+    ButtonVariant $variant = ButtonVariant::Outline,
+    ButtonSize $size = ButtonSize::Md,
+    bool $danger = false,
+    ?Html $children = null,
+    mixed ...$rest,
+): Node {
+    return (
+        <a
+            href={{ href }}
+            phem:modal={{ modal }}
+            className={{ classes('flex h-control items-center justify-center gap-2 rounded-control border border-input bg-background px-3 text-sm leading-none whitespace-nowrap font-normal text-foreground no-underline select-none hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring', variant.classes(size, danger)) }}
+            {{ ...rest }}
+        >
+            {{ children }}
+        </a>
+    );
+}

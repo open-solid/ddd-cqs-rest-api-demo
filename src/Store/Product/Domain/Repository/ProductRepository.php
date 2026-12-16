@@ -19,4 +19,11 @@ interface ProductRepository
      * @return Collection<int, Product>
      */
     public function search(Criteria $criteria): Collection;
+
+    /**
+     * The number of products of each currency that has products.
+     *
+     * @return array<string, int> the keys are ISO 4217 codes
+     */
+    public function countByCurrency(): array;
 }

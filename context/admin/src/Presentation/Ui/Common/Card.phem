@@ -1,0 +1,20 @@
+<?phem
+
+namespace Admin\Presentation\Ui\Common;
+
+use Phem\Attribute\Component;
+use Phem\{Html, Node};
+
+/**
+ * A card: a dark part of the page on the canvas. Give it a name with `aria-labelledby` and the
+ * id of its title.
+ */
+#[Component]
+function Card(Html $children, mixed ...$rest): Node
+{
+    return (
+        <section className={{ classes('flex flex-col gap-6 rounded-card bg-card p-6 text-card-foreground shadow-card scheme-only-dark md:p-8') }} {{ ...rest }}>
+            {{ children }}
+        </section>
+    );
+}

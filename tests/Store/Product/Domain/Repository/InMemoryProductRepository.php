@@ -47,4 +47,12 @@ final class InMemoryProductRepository implements ProductRepository
 
         return new InMemoryCollection(array_values($matches->toArray()));
     }
+
+    public function countByCurrency(): array
+    {
+        return array_count_values(array_map(
+            static fn (Product $product): string => $product->price->currency->value,
+            array_values($this->products),
+        ));
+    }
 }

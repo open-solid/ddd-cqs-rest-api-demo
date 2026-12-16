@@ -5,17 +5,25 @@ approach on Symfony: a modular architecture with DDD building blocks.
 
 The `Store/Product` module is the reference module. It has three layers:
 
-- `Domain`: the `Product` aggregate, its value objects, events and errors.
+- `Domain`: the `Product` aggregate, its value objects, events and errors,
+  and the `ProductMetrics` read model.
 - `Application`: the use cases (create, update, delete, find, search). Each use
-  case is a command or a query with its handler.
-- `Infrastructure`: the Doctrine repository and the XML mapping.
+  case is a command or a query with its handler. It also has the product
+  metrics: a projection that the product events keep up to date for the
+  dashboard.
+- `Infrastructure`: the Doctrine repositories, the XML mappings and the
+  projector of the product metrics.
 
-The app runs on FrankenPHP in Docker and stores the data in SQLite.
+The app runs on FrankenPHP in Docker and stores the data in SQLite. Symfony
+Messenger sends the domain events to its Doctrine transport, and a worker runs
+their subscribers.
 
 ## Requirements
 
 - Docker with Docker Compose
 - Make
+- [mkcert](https://github.com/FiloSottile/mkcert), with its local CA installed
+  (`mkcert -install`): it makes the HTTPS certificate of the subdomains
 
 ## Start
 
@@ -29,12 +37,13 @@ applications share the modules of `src/`.
 
 | Context | URL | Content |
 | --- | --- | --- |
-| `admin` | http://admin.store.localhost:8000 | The backoffice, with Phem |
-| `api` | http://api.store.localhost:8000 | The API, with the Swagger UI at `/` and the health check at `/health` |
+| `admin` | https://admin.store.localhost | The backoffice, with Phem |
+| `api` | https://api.store.localhost | The API, with the Swagger UI at `/` and the health check at `/health` |
 
-A proxy on port 8000 sends each subdomain to the server of its context. The
-servers are also at http://localhost:8080 (`admin`) and http://localhost:8081
-(`api`).
+A proxy sends each subdomain to the server of its context, with HTTPS. The first
+`make start` creates the certificate with mkcert in `etc/docker/proxy/certs`.
+The servers are also at http://localhost:8080 (`admin`) and
+http://localhost:8081 (`api`), without HTTPS.
 
 Run a console command in a context with the `k` variable:
 

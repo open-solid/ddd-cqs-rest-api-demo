@@ -1,0 +1,147 @@
+<?phem
+
+namespace Admin\Presentation\Ui\Dashboard;
+
+use Admin\Presentation\Ui\Product\{NewProductPage, ProductForm, ProductsPage};
+use App\Store\Product\Application\ProductMetrics\Find\FindProductMetrics;
+use OpenSolid\Core\Application\Query\Bus\QueryBus;
+use Phem\Attribute\Page;
+use Phem\Node;
+
+use function Admin\Presentation\Ui\Common\{ArrowUpRightIcon, ButtonLink, Card, PlusIcon, StarIcon};
+use function Admin\Presentation\Ui\AdminLayout;
+
+/**
+ * The first page of the admin: the numbers of the catalog, each group in its own card. It has
+ * no state, so it asks for the numbers again in each render.
+ *
+ * The numbers come from the product metrics: a projection that the events of the products keep
+ * up to date in the Messenger worker. Thus a change of a product can show here a moment later.
+ */
+#[Page('/')]
+final class DashboardPage
+{
+    /** The name of the row for the products that have another currency. */
+    private const string OTHER = 'Other';
+
+    /** The number of products in the catalog. */
+    public int $total = 0;
+
+    /**
+     * The number of products of each currency of the product list.
+     *
+     * @var array<string, int>
+     */
+    public array $currencies = [];
+
+    public function mount(QueryBus $queryBus): void
+    {
+        $products = [];
+
+        foreach ($queryBus->ask(new FindProductMetrics()) as $metrics) {
+            $products[$metrics->currency->value] = $metrics->products;
+        }
+
+        $this->total = array_sum($products);
+        $this->currencies = [];
+
+        foreach (ProductsPage::CURRENCIES as $code) {
+            $this->currencies[$code] = $products[$code] ?? 0;
+        }
+    }
+
+    public function render(): Node
+    {
+        $total = $this->total;
+        $fromDashboard = ProductForm::FROM_DASHBOARD;
+        $other = $total - array_sum($this->currencies);
+        $counts = $other > 0 ? [...$this->currencies, self::OTHER => $other] : $this->currencies;
+        // The largest share first. The currencies with the same count keep their order.
+        arsort($counts);
+        $rows = [];
+
+        foreach ($counts as $name => $count) {
+            $rows[] = [
+                'name' => $name,
+                'count' => $count,
+                'share' => $total > 0 ? (int) round(100 * $count / $total) : 0,
+                // The product list has no filter for the other currencies.
+                'filter' => self::OTHER !== $name,
+            ];
+        }
+
+        $inUse = \count(array_filter($counts));
+        $largest = $inUse > 0 ? $rows[0] : null;
+
+        return (
+            <AdminLayout title="Dashboard" active="dashboard" cards>
+                <AdminLayout.actions>
+                    <ButtonLink href={{ path(NewProductPage, {from: fromDashboard}) }} modal variant="primary">
+                        <PlusIcon className="size-4" />
+                        New product
+                    </ButtonLink>
+                </AdminLayout.actions>
+                <div className="grid gap-4 md:gap-6 xl:grid-cols-3">
+                    <Card aria-labelledby="catalog-title" className="justify-between">
+                        <h2 id="catalog-title" className="flex items-center gap-2 text-xl font-medium">
+                            Catalog
+                            <StarIcon className="text-primary" />
+                        </h2>
+                        <div>
+                            <p className="flex flex-wrap items-center gap-3">
+                                <span data-total className="text-6xl font-medium">{{ total }}</span>
+                                <span className="rounded-full bg-background px-3 py-1.5 text-sm text-primary">{{ inUse }} {{ inUse == 1 ? 'currency' : 'currencies' }}</span>
+                            </p>
+                            <p className="mt-2 text-sm text-muted-foreground">{{ total == 1 ? 'Product' : 'Products' }} in the catalog</p>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-3 xl:grid-cols-1">
+                            <div className="flex flex-col gap-2 rounded-popup bg-background p-4">
+                                <dt className="text-sm text-muted-foreground">Largest currency</dt>
+                                <dd className="text-2xl">{{ largest ? largest.name : '–' }}</dd>
+                            </div>
+                            <div className="flex flex-col gap-2 rounded-popup bg-background p-4">
+                                <dt className="text-sm text-muted-foreground">Its share</dt>
+                                <dd className="text-2xl">{{ largest ? largest.share ~ '%' : '–' }}</dd>
+                            </div>
+                        </dl>
+                    </Card>
+                    <Card aria-labelledby="currencies-title" className="xl:col-span-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 id="currencies-title" className="text-xl font-medium">Products by currency</h2>
+                            <ButtonLink href={{ path(ProductsPage) }} aria-label="All products" title="All products" size="icon">
+                                <ArrowUpRightIcon className="size-4" />
+                            </ButtonLink>
+                        </div>
+                        {% if total > 0 %}
+                            <ul aria-labelledby="currencies-title" className="flex flex-col gap-1">
+                                {% for item in rows %}
+                                    <li key={{ item.name }}>
+                                        {% if item.filter %}
+                                            <a
+                                                href={{ path(ProductsPage, {currency: item.name}) }}
+                                                title="{{ item.count }} of {{ total }} products, {{ item.share }}%"
+                                                className="grid grid-cols-[3.5rem_1fr_2.5rem] items-center gap-4 rounded-control px-3 py-2.5 hover:bg-background focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+                                            >
+                                                <ShareMeter name={{ item.name }} count={{ item.count }} share={{ item.share }} />
+                                            </a>
+                                        {% else %}
+                                            <div title="{{ item.count }} of {{ total }} products, {{ item.share }}%" className="grid grid-cols-[3.5rem_1fr_2.5rem] items-center gap-4 rounded-control px-3 py-2.5">
+                                                <ShareMeter name={{ item.name }} count={{ item.count }} share={{ item.share }} />
+                                            </div>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            <p className="text-sm text-muted-foreground">Select a currency to see its products.</p>
+                        {% else %}
+                            <div className="rounded-popup bg-background px-6 py-10 text-center">
+                                <p className="font-medium">No products yet</p>
+                                <p className="mt-1 text-sm text-muted-foreground">Add the first product to see the numbers of the catalog.</p>
+                            </div>
+                        {% endif %}
+                    </Card>
+                </div>
+            </AdminLayout>
+        );
+    }
+}
