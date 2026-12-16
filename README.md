@@ -38,7 +38,7 @@ applications share the modules of `src/`.
 | Context | URL | Content |
 | --- | --- | --- |
 | `admin` | https://admin.store.localhost | The backoffice, with Phem |
-| `api` | https://api.store.localhost | The API, with the Swagger UI at `/` and the health check at `/health` |
+| `api` | https://api.store.localhost | The API, with the Swagger UI at `/` |
 
 A proxy sends each subdomain to the server of its context, with HTTPS. The first
 `make start` creates the certificate with mkcert in `etc/docker/proxy/certs`.

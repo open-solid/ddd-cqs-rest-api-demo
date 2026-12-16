@@ -22,6 +22,8 @@ application that uses the endpoints of the `api` context.
     and the routes of one context only.
   - `context/<context>/src/` holds the presentation code of one context: pages,
     controllers and console commands. Its namespace is `Admin\` or `Api\`.
+  - `context/api/templates/` holds the PHP templates of the api context: the
+    Swagger UI page.
   - `context/admin/assets/` and `context/admin/importmap.php` hold the
     JavaScript entry point, the Tailwind input CSS and `controllers.json`,
     which enables the Stimulus controllers of Phem.
@@ -348,6 +350,9 @@ src/<Context>/<Module>/
 - Only the api context uses `open-solid/open-api-bundle`. A controller is an
   invokable `final readonly` class with the name `<Verb><Subject>Endpoint`, such
   as `context/api/src/Presentation/Health/GetHealthEndpoint.php`.
+- An endpoint with a constructor has `#[AsController]`, so the container gives
+  it its services. `GetProductsEndpoint` and `GetProductEndpoint` are the
+  reference endpoints.
 - Declare the route with a route attribute of the bundle, such as `#[Get]` or
   `#[Post]`, not with `#[Route]`. The attribute is also the OpenAPI operation.
 - Return a response class with the name `<Subject>Response`, such as
@@ -357,8 +362,39 @@ src/<Context>/<Module>/
 - The Swagger UI is at `/` and the OpenAPI document is at `/openapi.json`.
   `context/api/config/openapi/api.yaml` holds the fixed parts of the document,
   such as `info`.
+- `context/api/templates/swagger_ui.html.php` is the Swagger UI page. It
+  replaces the template of the bundle: `context/api/config/services.yaml` gives
+  it to `OpenApiController`. Its request interceptor asks for JSON, because
+  Swagger UI sends `Accept: */*` for a response with the `application/json`
+  media type. Delete the template and its service when the bundle has the
+  interceptor.
+- An endpoint that returns a list has `#[GetCollection]` and returns a `Page`
+  of `Presentation/Common`. A `Page` gives the paginator of a query to the
+  bundle and converts each item to its response class. The response has the
+  `items` of the page and the `totalItems` of the list.
+- The query parameters of an endpoint are a class with the name
+  `<Verb><Subject>Params`, such as `GetProductsParams`. The endpoint gets it
+  with `#[Query(validationFailedStatusCode: 422)]`. The class uses the
+  `PaginationParams` trait of the bundle for `page` and `itemsPerPage`, and it
+  has a `#[Param]` property for each filter.
+- The constraints of a params class repeat the rules of the value objects, as
+  the constraints of a draft do. Its `toQuery()` method converts the valid
+  values to the query of the use case. An empty value of a filter is no filter.
+- An id in a path is a `string` with `#[Path(format: 'uuid')]`. The bundle
+  checks the format, and the endpoint converts the id to its value object.
+- A value that is not valid gives a 422 response with the `violations`.
+- An endpoint does not catch a domain error.
+  `context/api/config/packages/framework.yaml` gives the status code of a base
+  class of the domain errors: `EntityNotFound` is 404. Add the status code of
+  another base class there when an endpoint needs it.
+- Declare each error response of an endpoint in the `responses` of its route
+  attribute, with a description. The bundle adds the body.
 - An endpoint has a test in `tests/context/api/Presentation/<Subject>`. The
-  test extends `Api\Tests\ApiKernelTestCase` and sends a request to the kernel.
+  test extends `Api\Tests\ApiKernelTestCase` and sends a request to the kernel
+  with `getJson()`. A test that needs data creates the schema and the data in
+  `setUp()`, with `createSchema()`.
+- A params class has a unit test. It has a test for each value that a value
+  object rejects, so `toQuery()` does not throw for valid parameters.
 
 ### Workers (Docker Compose)
 

@@ -23,6 +23,7 @@ return static function (Architecture $architecture): void {
             ->imports(['Shared.Core', 'Store.Product'])
         ->module('Api')
             ->namespace('Api')
+            ->imports(['Shared.Core', 'Store.Product'])
         ->preventCircularDependencies()
         ->preventUncoveredServices('App', 'Admin', 'Api')
     ;

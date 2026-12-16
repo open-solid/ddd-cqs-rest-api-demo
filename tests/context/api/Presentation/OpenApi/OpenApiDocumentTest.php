@@ -20,6 +20,18 @@ final class OpenApiDocumentTest extends ApiKernelTestCase
         self::assertStringNotContainsString('Validation error', $content);
     }
 
+    public function testTheSwaggerUiAsksForJson(): void
+    {
+        $response = self::bootKernel()->handle(Request::create('/'));
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $content = (string) $response->getContent();
+
+        self::assertStringContainsString('requestInterceptor', $content);
+        self::assertStringContainsString("request.headers.accept = 'application/json'", $content);
+    }
+
     public function testTheDocumentHasTheVersionAndTheInfoOfTheApi(): void
     {
         $response = self::bootKernel()->handle(Request::create('/openapi.json'));
