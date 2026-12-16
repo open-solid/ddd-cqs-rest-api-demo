@@ -22,6 +22,8 @@ application that uses the endpoints of the `api` context.
     and the routes of one context only.
   - `context/<context>/src/` holds the presentation code of one context: pages,
     controllers and console commands. Its namespace is `Admin\` or `Api\`.
+    The admin context has a directory for each module there, such as
+    `context/admin/src/Product`.
   - `context/api/templates/` holds the PHP templates of the api context: the
     Swagger UI page.
   - `context/admin/assets/` and `context/admin/importmap.php` hold the
@@ -63,6 +65,8 @@ application that uses the endpoints of the `api` context.
 
 Each module has three layers. `src/Store/Product` is the reference module. A
 module has no presentation code: that code is in `context/<context>/src`.
+`src/Platform/Activity` is the activity log: a module that records the domain
+events of all modules.
 
 ```
 src/<Context>/<Module>/
@@ -80,6 +84,7 @@ src/<Context>/<Module>/
 └── Infrastructure/
     ├── Persistence/Doctrine/        # repository implementations
     ├── Projection/                  # projectors of the read models
+    ├── Subscriber/                  # the other subscribers of the domain events
     ├── Resources/config/
     │   ├── doctrine/mapping/        # Doctrine ORM XML mappings
     │   ├── packages/                # package config of the module
@@ -138,6 +143,15 @@ src/<Context>/<Module>/
   fails publishes no event, and a command that commits loses no event.
 - A subscriber is a class with `#[AsDomainEventSubscriber]` and an `__invoke()`
   method that takes the event. A union type subscribes it to many events.
+- A projector is in `Infrastructure/Projection`. Each other subscriber is in
+  `Infrastructure/Subscriber`, such as `ActivityRecorder`.
+- A subscriber with the `DomainEvent` type in its `__invoke()` gets all the
+  domain events: Messenger gives a message to the handlers of its class and of
+  each parent class. `ActivityRecorder` is the example. Use this only for a
+  subscriber that does the same for each event.
+- Messenger can give one event to a subscriber more than one time. Thus the
+  change of a subscriber must be safe to repeat, or its command must find that
+  the change is done, as `RecordActivityHandler` does with the id of the event.
 - The subscribers run in the Messenger worker, which is the `messenger` server
   of Docker Compose. A request and a console command do not wait for the
   subscribers.
@@ -194,6 +208,56 @@ src/<Context>/<Module>/
   older than the projection, and after the loss of an event.
 - A page that reads a projection can show a change a moment later.
 
+## Activity log
+
+- `src/Platform/Activity` is the activity log. It has one `Activity` for each
+  domain event of the application: the id, the event, the payload and the
+  time.
+- `ActivityRecorder` is the only subscriber of the module. The type of the
+  parameter of its `__invoke()` is `DomainEvent`, the base class of the
+  events, so it gets the events of all modules. It executes one
+  `RecordActivity` command for each event, so the activity has its own
+  transaction. A new event, a new aggregate and a new module need no change
+  of the activity log. Do not add a subscriber for each aggregate.
+- `Activity` is a read-only model, and not an aggregate: it does not change,
+  and it has no business rules. It uses constructor promotion, with a public
+  constructor, no Props DTO and no value objects. Its values are primitive
+  types. `RecordActivity`, `SearchActivities` and `FindActivity` have
+  primitive types also. Do not add a value object to the module.
+- An activity gets all its values from the event:
+  - `id` is the id of the event. Thus `RecordActivityHandler` records nothing
+    for an event that arrives again.
+  - `event` is the name of the event: the short name of the event class, such
+    as `ProductRenamed`. It is a string and not an enum, so the events are not
+    a fixed list. Do not change the name of an event class that the log has:
+    its activities keep the name of the past.
+  - `payload` is an array of all the data of the event: each public property,
+    with its `id`, its `aggregateId` and its `occurredOn`. The time is a text
+    there. Doctrine keeps the payload as JSON (the `json` type). The log has
+    no column for an aggregate, because the payload has the `aggregateId`.
+  - `occurredAt` is the `occurredOn` value of the event. Thus the log is the
+    same when the events arrive in another order.
+- An activity does not change, and `ActivityRepository` has no `remove()`. An
+  activity stays in the log after the deletion of its aggregate, so its table
+  has no relation to another table.
+- `Activity` records no event, because it is the record of an event. It does
+  not use the `InMemoryEventStore` trait.
+- The activity log is not a projection: the current data cannot give the
+  events of the past, so it has no rebuild command. The log has the events
+  from the time of its first event only.
+- `SearchActivities` reads the log, with the newest activity first. It can
+  give the activities of one event only. It returns `Activity` objects, and
+  not a DTO: an activity does not change, and a Phem feed needs the entity.
+- `ListActivityEvents` gives the names of the events of the log, one time
+  each. `FindActivity` gives one activity, or throws `ActivityNotFound`.
+- `ActivityPage` of the admin shows the log, at `/activity`, with a filter of
+  the event. `ActivityDetailPage` shows the time, the event and the payload of
+  one activity, at `/activity/{id}`. A link of the log opens it in a modal.
+- The module imports only `Shared.Core` in `config/archon.php`: it uses the
+  base class of the events, and no class of another module. No module uses
+  the activity log. The tests of the module use the events and the commands
+  of the products as examples.
+
 ## Commands and queries
 
 - A command changes the state and extends `Command`. A query reads data and
@@ -241,10 +305,11 @@ src/<Context>/<Module>/
 
 ## Presentation
 
-- The presentation code of a context is in `context/<context>/src/Presentation`.
-  Organize it by aggregate, such as
-  `context/api/src/Presentation/Health/GetHealthEndpoint.php`. The admin
-  context has one directory for each kind of file first.
+- The presentation code of the api context is in
+  `context/api/src/Presentation`. Organize it by aggregate, such as
+  `context/api/src/Presentation/Health/GetHealthEndpoint.php`.
+- The presentation code of the admin context is in modules, as the code of
+  `src/` is: `context/admin/src/<Module>/Presentation`.
 - A page or a controller calls a use case through `QueryBus::ask()` or
   `CommandBus::execute()`. It does not use a repository or a handler directly.
 - A context does not use the code of another context.
@@ -253,31 +318,79 @@ src/<Context>/<Module>/
 
 - Only the admin context uses Phem. Its pages are Phem components: `.phem`
   files that `phemc` compiles to `var/phem`.
-- `context/admin/src/Presentation` has four directories:
-  - `Ui/` holds the `.phem` files only. The layout components are at its
-    root: `AdminLayout.phem` and `Document.phem`.
-    Organize the other files by aggregate, such as
-    `Ui/Product/ProductsPage.phem`.
-  - `Console/` holds the console commands, such as
-    `RebuildProductMetricsCommand`.
-  - `Model/` holds the DTOs and the enums of the components, such as
-    `ProductDraft` and `ButtonVariant`.
-  - `Services/` holds the other PHP services, such as `ProductLookup`.
+- `context/admin/src` has one directory for each module of the admin, and each
+  module has the `Presentation` layer only:
+
+  ```
+  context/admin/src/<Module>/
+  └── Presentation/
+      ├── Console/                   # console commands
+      ├── Model/                     # DTOs and enums of the components
+      ├── Services/                  # the other PHP services
+      └── Ui/                        # .phem files only
+  ```
+
+  A module has only the directories that it needs.
+- The modules of the admin are:
+  - `Product`: the pages of the products, such as
+    `Product/Presentation/Ui/ProductsPage.phem`, with `ProductDraft`,
+    `ProductLookup` and `RebuildProductMetricsCommand`.
+  - `Dashboard`: `DashboardPage` and `ShareMeter`.
+  - `Activity`: `ActivityPage` and `ActivityFeed`, the page of the activity
+    log, `ActivityDetailPage`, the page of one activity, and `ActivityLookup`.
+  - `Shared`: the code that all the modules use. `Shared/Presentation/Ui` holds
+    the layout components and the common components. `Shared/Presentation/Model`
+    holds their enums, such as `ButtonVariant`.
+- The namespace of a module is `Admin\<Module>\Presentation`, such as
+  `Admin\Product\Presentation\Ui`.
+- A module of the admin has the name of the subject of its pages. It can have
+  the name of a module of `src/`, such as `Product`, or it can be a module of
+  the admin only, such as `Dashboard`.
+- Add a directory to `context/admin/src` for a new section of the admin. Do
+  not put the files of two modules in one directory.
+- A module can use the pages of another module for its links, such as the
+  link of `DashboardPage` to `ProductsPage`.
 - Read the Phem docs of the installed version before you write a `.phem` file:
   `vendor/bin/phemc docs cheatsheet`, `vendor/bin/phemc search "<task>"` and
   `vendor/bin/phemc components <name>`. Run them in the admin container.
-- `context/admin/src/Presentation/Ui/AdminLayout.phem` is the layout of the
+- `context/admin/src/Shared/Presentation/Ui/AdminLayout.phem` is the layout of the
   admin: the menu on the left and the page on the right. Each admin page
   renders in `AdminLayout`. Add a menu item there for a new section.
-- `Document` (the HTML document) is next to `AdminLayout`, at the root of
-  `context/admin/src/Presentation/Ui`. `AdminLayout` holds the confirm dialog
-  of the page.
+- `Document` (the HTML document) is next to `AdminLayout`. `AdminLayout` holds
+  the confirm dialog of the page.
+- The menu stays in view while the page scrolls: it is `sticky`, with the
+  height of the window.
+- A page with a long list gives `fill` to `AdminLayout`, such as
+  `ActivityPage`. The page then has the height of the window, as the menu
+  has, and the list scrolls in its own box. The box has `min-h-0` and
+  `overflow-auto`, and each `th` of its table is `sticky`, so the head of the
+  table stays in view.
+- Use a Phem feed (`Phem\Feed`) for a list that loads more items on demand,
+  such as `ActivityFeed`. The items of a feed are Doctrine entities. An
+  element with `onVisible` at the end of the list loads the next items, and
+  it is in the box that scrolls. Give the component a `key` that changes with
+  its filter: a new key starts a new feed.
+- A feed that loads the pages of a list with a page number is correct only for
+  a list that grows at its start and loses no item, such as the activity log.
+  The feed shows an item one time when a page gives it again.
+- An item of a feed can render only a template component: a function that
+  only returns markup, such as `ButtonLink` and an icon. It cannot render the
+  `Button` of the admin or a part of Phem UI, such as a dialog trigger. Thus
+  an action of an item is a `ButtonLink`, and a `ButtonLink` with `modal`
+  opens the details of the item, as the link of an activity does.
+- Phem reads the query string after `mount()`. A page that needs a `#[Url]`
+  value in its `mount()` reads it from the `Request`.
+- Use the `Autocomplete` of Phem UI for a filter with suggestions of the
+  server, such as the event filter of `ActivityPage`. Keep the text in a state
+  in the `onChange` handler of its input, filter the suggestions in the
+  render, and set the filter in the `onClick` handler of an item. An empty
+  text removes the filter.
 - Keep the search, the filters and the page number in the URL, with
   `#[State, Url]`. These values come from the user. Convert them to value
   objects in the component and ignore the values that are not valid.
 - Use the Phem UI components (`Phem\Ui`) for the controls. Enable the Stimulus
   controller of a new component in `context/admin/assets/controllers.json`.
-- `context/admin/src/Presentation/Ui/Common` holds the components that all the
+- `context/admin/src/Shared/Presentation/Ui` holds the components that all the
   admin pages share, such as `ButtonLink`, `ConfirmButton` and the icons of
   `Icons.phem`.
 - `context/admin/assets/styles/app.css` sets the look of the admin with the
@@ -301,7 +414,7 @@ src/<Context>/<Module>/
   shares of a total as a list of rows, each with a name, a bar and a count,
   such as `ShareMeter`. The bars have one color, and the text has the text
   colors. Do not use a pie or a ring for each row.
-- Use the `Button` of `Presentation/Ui/Common`, not the `Button` of `Phem\Ui`. It
+- Use the `Button` of `Shared/Presentation/Ui`, not the `Button` of `Phem\Ui`. It
   replaces the Phem UI button, and it has the props `variant` (`outline`,
   `primary`, `ghost`), `size` (`md`, `icon`, `icon-sm`) and `danger`.
   `ButtonLink` and `ConfirmButton` have the same props. Do not write the
@@ -309,7 +422,7 @@ src/<Context>/<Module>/
   with `Phem\variants()`. Add a look there, as a value of an axis or as a
   compound variant.
 - A component with more than one look gets a backed enum prop. The enum is in
-  `Presentation/Model`. One axis needs
+  the `Presentation/Model` directory of the module of the component. One axis needs
   only a method of the enum with a `match`. Two axes or more need a recipe
   with `Phem\variants()`.
 - A button of a table row, of the page buttons or of a toast shows an icon
@@ -326,7 +439,7 @@ src/<Context>/<Module>/
   value, such as `ProductForm::FROM_DASHBOARD`, so the form goes back to it.
 - A form keeps the values of its fields in a draft: a DTO in a `#[State]`
   property with `#[Assert\Valid]`, such as `ProductDraft`. The draft is a plain
-  PHP class in `Presentation/Model`, so it does not use a class of a `.phem`
+  PHP class in `Product/Presentation/Model`, so it does not use a class of a `.phem`
   file.
 - Check the values with Validator constraints on the properties of the draft.
   Give each constraint a message for the user. Use `Assert\Sequentially` when a
@@ -462,6 +575,12 @@ src/<Context>/<Module>/
 - The test of a projector gives the projector a stub of `CommandBus` and
   asserts the commands that the projector executed. The tests of the handlers
   assert the numbers.
+- A test of a flow through many classes is next to the test of the class that
+  starts the flow. `ActivityLogTest` is next to `ActivityRecorderTest`: it
+  executes the commands of the products and reads the activity log with the
+  query bus.
+- The in-memory collection does not sort two equal `DateTimeImmutable` objects
+  by the next field of an `orderBy()`. Test such an order with the database.
 - The test of a page that reads a projection changes the data with
   `CommandBus::execute()`, so the projector runs. The tests have no Messenger
   worker: the subscribers run before the command returns.
@@ -477,7 +596,7 @@ src/<Context>/<Module>/
 - When an operation fails, assert that the state did not change and that the
   aggregate recorded no event.
 - Call the handler directly in a handler test: `$handler(new CreateProduct(...))`.
-- An admin page has a test in `tests/context/admin/Presentation/Ui/<Aggregate>`.
+- An admin page has a test in `tests/context/admin/<Module>/Presentation/Ui`.
   The test extends `Admin\Tests\AdminKernelTestCase`, which starts the kernel
   of the admin context. It uses `Phem\Test\InteractsWithPhem` and opens the
   page with `visit()`. It creates the schema and the data in `setUp()`.

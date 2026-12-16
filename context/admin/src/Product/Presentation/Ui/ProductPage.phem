@@ -1,0 +1,91 @@
+<?phem
+
+namespace Admin\Product\Presentation\Ui;
+
+use Admin\Product\Presentation\Services\ProductLookup;
+use App\Store\Product\Application\Product\Delete\DeleteProduct;
+use App\Store\Product\Domain\Model\Product;
+use OpenSolid\Core\Application\Command\Bus\CommandBus;
+use Phem\Attribute\{Page, Path};
+use Phem\{Node, RedirectTo, Reply};
+use Symfony\Component\Routing\Requirement\Requirement;
+
+use function Admin\Shared\Presentation\Ui\{AdminLayout, ArrowLeftIcon, ButtonLink, ConfirmButton, PencilIcon, TrashIcon};
+
+/**
+ * The details of one product. The page has no state, so it asks for the product again in each
+ * render: after the edit form in the modal saves the product, the page shows the new values.
+ */
+#[Page('/products/{id}', requirements: ['id' => Requirement::UUID])]
+final class ProductPage
+{
+    #[Path] public string $id;
+
+    public Product $product;
+
+    public function mount(ProductLookup $products): void
+    {
+        $this->product = $products->find($this->id);
+    }
+
+    public function delete(CommandBus $commandBus, Reply $reply): RedirectTo
+    {
+        $commandBus->execute(new DeleteProduct($this->product->id));
+        $reply->toast->success('Product deleted.');
+
+        return new RedirectTo(ProductsPage::class);
+    }
+
+    public function render(): Node
+    {
+        $name = $this->product->name->value;
+        $amount = $this->product->price->amount;
+        $currency = $this->product->price->currency->value;
+        $createdAt = $this->product->createdAt;
+
+        return (
+            <AdminLayout title={{ name }} active="products">
+                <AdminLayout.actions>
+                    <ButtonLink href={{ path(EditProductPage, {id: id}) }} modal>
+                        <PencilIcon className="size-4" />
+                        Edit
+                    </ButtonLink>
+                    <ConfirmButton onClick={{ delete }} message="Delete the product “{{ name }}”?" accept="Delete" danger>
+                        <TrashIcon className="size-4" />
+                        Delete
+                    </ConfirmButton>
+                </AdminLayout.actions>
+                <p className="text-sm">
+                    <a href={{ path(ProductsPage) }} className="inline-flex items-center gap-2 rounded-sm text-muted-foreground hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                        <ArrowLeftIcon className="size-4" />
+                        Back to the products
+                    </a>
+                </p>
+                <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="flex flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
+                        <dt className="text-sm text-muted-foreground">Name</dt>
+                        <dd className="text-lg">{{ name }}</dd>
+                    </div>
+                    <div className="flex flex-col gap-3 rounded-popup bg-background p-5">
+                        <dt className="text-sm text-muted-foreground">Price</dt>
+                        <dd className="text-2xl tabular-nums">{{ (amount / 100)|number_format(2) }}</dd>
+                    </div>
+                    <div className="flex flex-col gap-3 rounded-popup bg-background p-5">
+                        <dt className="text-sm text-muted-foreground">Currency</dt>
+                        <dd className="flex">
+                            <span className="rounded-full bg-card px-3 py-1 text-sm text-primary">{{ currency }}</span>
+                        </dd>
+                    </div>
+                    <div className="flex flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
+                        <dt className="text-sm text-muted-foreground">Created</dt>
+                        <dd>{{ createdAt|date('Y-m-d H:i') }}</dd>
+                    </div>
+                    <div className="flex flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
+                        <dt className="text-sm text-muted-foreground">Id</dt>
+                        <dd className="font-mono text-sm break-all">{{ id }}</dd>
+                    </div>
+                </dl>
+            </AdminLayout>
+        );
+    }
+}

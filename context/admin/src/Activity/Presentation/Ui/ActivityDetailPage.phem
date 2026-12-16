@@ -1,0 +1,70 @@
+<?phem
+
+namespace Admin\Activity\Presentation\Ui;
+
+use Admin\Activity\Presentation\Services\ActivityLookup;
+use App\Platform\Activity\Domain\Model\Activity;
+use Phem\Attribute\{Header, Page, Path};
+use Phem\Node;
+use Symfony\Component\Routing\Requirement\Requirement;
+
+use function Admin\Shared\Presentation\Ui\{AdminLayout, ArrowLeftIcon};
+
+/**
+ * The details of one activity: the time, the event and the payload. The link of an activity in
+ * the log opens the page in a modal, and its URL shows it as a full page.
+ */
+#[Page('/activity/{id}', requirements: ['id' => Requirement::UUID])]
+final class ActivityDetailPage
+{
+    #[Path] public string $id;
+
+    #[Header(Header::MODAL)] public bool $modal = false;
+
+    public Activity $activity;
+
+    /**
+     * An activity that the log does not have gives a 404 page.
+     */
+    public function mount(ActivityLookup $activities): void
+    {
+        $this->activity = $activities->find($this->id);
+    }
+
+    public function render(): Node
+    {
+        $event = $this->activity->event;
+        $occurredAt = $this->activity->occurredAt;
+        // The payload as JSON, with a value on each line and with the letters of a text as they are.
+        $payload = json_encode($this->activity->payload, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
+
+        return (
+            <AdminLayout title="Activity" active="activity" modal={{ modal }}>
+                {% if not modal %}
+                    <p className="text-sm">
+                        <a href={{ path(ActivityPage) }} className="inline-flex items-center gap-2 rounded-sm text-muted-foreground hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                            <ArrowLeftIcon className="size-4" />
+                            Back to the activity log
+                        </a>
+                    </p>
+                {% endif %}
+                <dl className="grid gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-3 rounded-popup bg-background p-5">
+                        <dt className="text-sm text-muted-foreground">Occurred On</dt>
+                        <dd className="tabular-nums">{{ occurredAt|date('Y-m-d H:i:s') }}</dd>
+                    </div>
+                    <div className="flex flex-col gap-3 rounded-popup bg-background p-5">
+                        <dt className="text-sm text-muted-foreground">Event</dt>
+                        <dd className="text-primary">{{ event }}</dd>
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
+                        <dt className="text-sm text-muted-foreground">Payload</dt>
+                        <dd className="min-w-0">
+                            <pre className="max-h-[50dvh] overflow-auto font-mono text-xs break-words whitespace-pre-wrap">{{ payload }}</pre>
+                        </dd>
+                    </div>
+                </dl>
+            </AdminLayout>
+        );
+    }
+}

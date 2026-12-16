@@ -1,0 +1,128 @@
+<?phem
+
+namespace Admin\Activity\Presentation\Ui;
+
+use App\Platform\Activity\Application\Activity\Search\SearchActivities;
+use App\Shared\Core\Domain\Model\Pagination;
+use OpenSolid\Core\Application\Query\Bus\QueryBus;
+use Phem\Attribute\{Component, Prop, State};
+use Phem\{Feed, Node};
+
+use function Admin\Shared\Presentation\Ui\{ButtonLink, EyeIcon};
+
+/**
+ * The activities of the log, with the newest activity first. It is a feed: the browser keeps the
+ * activities that it has, and the server sends only the next activities when the end of the list
+ * comes into view. The list scrolls in its own box, below the head of the table.
+ *
+ * The link of an activity opens its page in a modal: the time, the event and the payload.
+ *
+ * The log only grows at its start. Thus the next page can give again some activities that the
+ * feed has, and it does not skip an activity: the feed shows each activity one time.
+ */
+#[Component]
+final class ActivityFeed
+{
+    /** The number of activities that the feed loads at a time. */
+    public const int BATCH = 20;
+
+    /** The name of the event of the activities, or '' for all events. The page checks it. */
+    #[Prop] public string $event = '';
+
+    /** The last page of the log that the feed loaded. */
+    #[State] public int $page = 0;
+
+    /** True when the log has activities after the last page of the feed. */
+    #[State] public bool $hasMore = false;
+
+    /** The number of activities of the log, at the time of the last page. */
+    #[State] public int $total = 0;
+
+    public Feed $activities;
+
+    public function mount(QueryBus $queryBus): void
+    {
+        $this->load($queryBus);
+    }
+
+    /**
+     * The end of the list came into view.
+     */
+    public function more(QueryBus $queryBus): void
+    {
+        $this->load($queryBus);
+    }
+
+    public function render(): Node
+    {
+        $empty = 0 === $this->total;
+        $filtered = '' !== $this->event;
+
+        return (
+            <section aria-label="Activities" className="flex min-h-0 flex-1 flex-col gap-4">
+                {#
+                    The list scrolls in this box, and the head of the table stays at its top. The box is
+                    not higher than the space that the page has. The feed element is always in the page:
+                    mount() adds its first activities one time.
+                #}
+                <div hidden={{ empty }} data-scroll className="min-h-0 overflow-auto rounded-popup bg-background max-md:max-h-[75dvh]">
+                    <table className="w-full text-left text-sm">
+                        <thead className="text-muted-foreground">
+                            <tr>
+                                <th scope="col" className="sticky top-0 z-10 bg-background px-5 py-3 font-normal shadow-[inset_0_-1px_0_var(--color-border)]">Time</th>
+                                <th scope="col" className="sticky top-0 z-10 bg-background px-5 py-3 font-normal shadow-[inset_0_-1px_0_var(--color-border)]">Event</th>
+                                <th scope="col" className="sticky top-0 z-10 w-px bg-background px-5 py-3 font-normal shadow-[inset_0_-1px_0_var(--color-border)]"><span className="sr-only">Details</span></th>
+                            </tr>
+                        </thead>
+                        <tbody phem:feed={{ activities }}>
+                            {% for activity in activities %}
+                                <tr className="border-b border-border last:border-b-0">
+                                    <td className="px-5 py-3 whitespace-nowrap text-muted-foreground tabular-nums">{{ activity.occurredAt|date('Y-m-d H:i:s') }}</td>
+                                    <td className="px-5 py-3">
+                                        <span className="inline-flex rounded-full bg-card px-2.5 py-1 text-xs whitespace-nowrap text-primary">{{ activity.event }}</span>
+                                    </td>
+                                    <td className="px-5 py-1.5 text-right">
+                                        <ButtonLink href={{ path(ActivityDetailPage, {id: activity.id}) }} modal variant="ghost" size="icon" aria-label="Show the activity" title="Show the activity">
+                                            <EyeIcon />
+                                        </ButtonLink>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {# The end of the list: the browser asks for the next activities when it comes into view. #}
+                    {% if hasMore %}
+                        <p onVisible={{ more }} data-more className="border-t border-border py-3 text-center text-sm text-muted-foreground">Loading more activities…</p>
+                    {% endif %}
+                </div>
+                {% if empty %}
+                    <div className="rounded-popup bg-background px-6 py-12 text-center">
+                        <p className="font-medium">No activity found</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {{ filtered ? 'The log has no activity of this event.' : 'The log records each domain event.' }}
+                        </p>
+                    </div>
+                {% else %}
+                    <p role="status" className="text-sm text-muted-foreground">{{ total }} {{ total == 1 ? 'activity' : 'activities' }}</p>
+                {% endif %}
+            </section>
+        );
+    }
+
+    /**
+     * Adds the next page of the log to the end of the feed.
+     */
+    private function load(QueryBus $queryBus): void
+    {
+        $page = max(0, $this->page) + 1;
+        $activities = $queryBus->ask(new SearchActivities(
+            new Pagination($page, self::BATCH),
+            '' === $this->event ? null : $this->event,
+        ));
+
+        $this->activities->append(...iterator_to_array($activities, false));
+        $this->page = $page;
+        $this->hasMore = $page < $activities->getLastPage();
+        $this->total = $activities->getTotalItems();
+    }
+}

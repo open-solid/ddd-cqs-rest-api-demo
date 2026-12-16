@@ -1,5 +1,6 @@
 <?php
 
+use App\Platform\Activity\Infrastructure\ActivityExtension;
 use App\Store\Product\Infrastructure\ProductExtension;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -61,6 +62,7 @@ final class Kernel extends BaseKernel
         $container->setParameter('kernel.context_dir', $this->getContextDir());
 
         $container->registerExtension(new ProductExtension());
+        $container->registerExtension(new ActivityExtension());
     }
 
     private function getContextDir(): string

@@ -1,0 +1,98 @@
+<?phem
+
+namespace Admin\Activity\Presentation\Ui;
+
+use App\Platform\Activity\Application\Activity\ListEvents\ListActivityEvents;
+use OpenSolid\Core\Application\Query\Bus\QueryBus;
+use Phem\Attribute\{Page, State, Url};
+use Phem\{Event, Node};
+use Phem\Ui\Autocomplete;
+
+use function Admin\Shared\Presentation\Ui\AdminLayout;
+use function Phem\Ui\{ComboboxActions, ComboboxClear, ComboboxEmpty, ComboboxInput, ComboboxInputGroup, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxPopup};
+
+/**
+ * The activity log of the admin: each domain event of the application, with the newest event
+ * first. The event of the filter is in the URL, so a link opens the log of one event.
+ *
+ * The filter is an autocomplete: it suggests the events of the log with the text of the user in
+ * their name. A suggestion sets the filter to its event. An empty text shows all events.
+ */
+#[Page('/activity')]
+final class ActivityPage
+{
+    /** The name of the event of the filter, or '' for all events. It comes from the user. */
+    #[State, Url] public string $event = '';
+
+    /** @var list<string> the names of the events of the log */
+    #[State] public array $events = [];
+
+    /** The text of the filter: the filter suggests the events with this text in their name. */
+    #[State] public string $text = '';
+
+    public function mount(QueryBus $queryBus): void
+    {
+        $this->events = $queryBus->ask(new ListActivityEvents());
+    }
+
+    /**
+     * A change of the text of the filter: the filter suggests the events with the text in their
+     * name. An empty text shows the activities of all events again.
+     */
+    public function search(Event $e): void
+    {
+        $this->text = trim(\is_string($e->value) ? $e->value : '');
+
+        if ('' === $this->text) {
+            $this->event = '';
+        }
+    }
+
+    /**
+     * The user selected a suggestion: the log shows the activities of its event only.
+     */
+    public function show(string $event): void
+    {
+        $this->event = $event;
+    }
+
+    public function render(): Node
+    {
+        // A name that the log does not have is no filter.
+        $event = \in_array($this->event, $this->events, true) ? $this->event : '';
+        $text = $this->text;
+        $suggestions = array_values(array_filter(
+            $this->events,
+            static fn (string $name): bool => '' === $text || false !== mb_stripos($name, $text),
+        ));
+
+        return (
+            <AdminLayout title="Activity" active="activity" fill>
+                <div role="search" aria-label="Filter the activities" className="flex flex-wrap items-end gap-3">
+                    <Autocomplete id="event" defaultInputValue={{ event }} openOnInputClick>
+                        <ComboboxLabel className="text-sm font-normal text-muted-foreground">Event</ComboboxLabel>
+                        <ComboboxInputGroup className="mt-1 w-64">
+                            <ComboboxInput onChange={{ search }} phem:debounce={{ 250 }} placeholder="All events" autocomplete="off" className="pl-4" />
+                            <ComboboxActions>
+                                <ComboboxClear aria-label="Show all events" title="Show all events" />
+                            </ComboboxActions>
+                        </ComboboxInputGroup>
+                        <ComboboxPopup>
+                            <ComboboxEmpty>No events found.</ComboboxEmpty>
+                            <ComboboxList className="p-1">
+                                {# The highlight of an item is its ::before element, so that element gets the radius. #}
+                                {% for name in suggestions %}
+                                    <ComboboxItem key={{ name }} value={{ name }} label={{ name }} onClick={{ show(name) }} className="flex data-highlighted:before:rounded-control">
+                                        {{ name }}
+                                    </ComboboxItem>
+                                {% endfor %}
+                            </ComboboxList>
+                        </ComboboxPopup>
+                    </Autocomplete>
+                </div>
+                {# The key starts a new feed when the event of the filter changes. #}
+                <ActivityFeed key={{ 'activities-' ~ event }} event={{ event }} />
+            </AdminLayout>
+        );
+    }
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Platform\Activity\Domain\Model\Activity" table="activity">
+        <indexes>
+            <index name="activity_occurred_at_idx" columns="occurred_at"/>
+            <index name="activity_event_idx" columns="event,occurred_at"/>
+        </indexes>
+        <id name="id" length="36">
+            <options>
+                <option name="fixed">true</option>
+            </options>
+        </id>
+        <field name="event" length="255"/>
+        <field name="payload" type="json"/>
+        <field name="occurredAt" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

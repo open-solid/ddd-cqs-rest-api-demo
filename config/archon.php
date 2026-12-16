@@ -17,10 +17,15 @@ return static function (Architecture $architecture): void {
             ->namespace('App\Store\Product')
             ->imports('Shared.Core')
             ->exports('Application', 'Domain')
+        // The activity log records the domain events of all modules. It uses no module of them.
+        ->module('Platform.Activity')
+            ->namespace('App\Platform\Activity')
+            ->imports(['Shared.Core'])
+            ->exports('Application', 'Domain')
         // The kernel contexts: the presentation code of each application.
         ->module('Admin')
             ->namespace('Admin')
-            ->imports(['Shared.Core', 'Store.Product'])
+            ->imports(['Shared.Core', 'Store.Product', 'Platform.Activity'])
         ->module('Api')
             ->namespace('Api')
             ->imports(['Shared.Core', 'Store.Product'])

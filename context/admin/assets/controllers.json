@@ -45,7 +45,7 @@
                 "fetch": "lazy"
             },
             "combobox": {
-                "enabled": false,
+                "enabled": true,
                 "fetch": "lazy"
             },
             "tabs": {

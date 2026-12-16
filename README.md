@@ -14,6 +14,12 @@ The `Store/Product` module is the reference module. It has three layers:
 - `Infrastructure`: the Doctrine repositories, the XML mappings and the
   projector of the product metrics.
 
+The `Platform/Activity` module is the activity log. One subscriber gets the
+domain events of all modules and records each event: its name, its payload and
+its time.
+The `Activity` page of the admin shows the log, with an event filter and the
+payload of each activity.
+
 The app runs on FrankenPHP in Docker, in the worker mode, and stores the data
 in SQLite. Symfony Messenger sends the domain events to its Doctrine transport,
 and a Messenger worker runs their subscribers.

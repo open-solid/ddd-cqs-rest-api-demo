@@ -1,0 +1,26 @@
+<?phem
+
+namespace Admin\Shared\Presentation\Ui;
+
+use Admin\Shared\Presentation\Model\{ButtonSize, ButtonVariant};
+use Phem\Attribute\Component;
+use Phem\{Html, Node};
+use Phem\Ui\Button as UiButton;
+
+/**
+ * The button of the admin: the Phem UI button with the looks of ButtonVariant. It replaces the
+ * Phem UI button, so the buttons of the Phem UI parts, such as the trigger of a select and the
+ * close button of a toast, take the same props.
+ *
+ * @param bool $danger true for an action that deletes data
+ */
+#[Component(replaces: UiButton::class)]
+function Button(
+    ButtonVariant $variant = ButtonVariant::Outline,
+    ButtonSize $size = ButtonSize::Md,
+    bool $danger = false,
+    ?Html $children = null,
+    mixed ...$rest,
+): Node {
+    return <UiButton className={{ variant.classes(size, danger) }} {{ ...rest }}>{{ children }}</UiButton>;
+}
