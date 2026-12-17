@@ -29,7 +29,7 @@ final class OpenApiDocumentTest extends ApiKernelTestCase
         $content = (string) $response->getContent();
 
         self::assertStringContainsString('requestInterceptor', $content);
-        self::assertStringContainsString("request.headers.accept = 'application/json'", $content);
+        self::assertStringContainsString('request.headers.accept = "application\\/json"', $content);
     }
 
     public function testTheDocumentHasTheVersionAndTheInfoOfTheApi(): void

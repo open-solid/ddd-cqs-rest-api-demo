@@ -18,3 +18,9 @@ api.store.localhost {
 	import certificate
 	reverse_proxy api:80
 }
+
+# The hot reload stream of the Phem watcher, which runs in the admin server.
+hot.store.localhost {
+	import certificate
+	reverse_proxy admin:35729
+}

@@ -51,6 +51,9 @@ A proxy sends each subdomain to the server of its context, with HTTPS. The first
 The servers are also at http://localhost:8080 (`admin`) and
 http://localhost:8081 (`api`), without HTTPS.
 
+An open page of the admin shows a change of its code with no page load: the
+hot reload of Phem. The proxy gives its stream at https://hot.store.localhost.
+
 Run a console command in a context with the `k` variable:
 
 ```bash

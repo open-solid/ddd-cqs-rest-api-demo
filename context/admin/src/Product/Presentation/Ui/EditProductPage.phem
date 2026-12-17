@@ -2,7 +2,6 @@
 
 namespace Admin\Product\Presentation\Ui;
 
-use Admin\Product\Presentation\Services\ProductLookup;
 use Phem\Attribute\{Header, Page, Path, State, Url};
 use Phem\Node;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -11,7 +10,8 @@ use function Admin\Shared\Presentation\Ui\AdminLayout;
 
 /**
  * The form that changes a product. The "Edit" links of the product list and of the product page
- * open it in a modal, and its URL shows it as a full page.
+ * open it in a modal, and its URL shows it as a full page. ProductForm finds the product, so a
+ * product that does not exist gives a 404 page.
  */
 #[Page('/products/{id}/edit', requirements: ['id' => Requirement::UUID])]
 final class EditProductPage
@@ -22,15 +22,6 @@ final class EditProductPage
 
     /** The page that opened the form: ProductForm::FROM_LIST, or '' for the page of the product. */
     #[State, Url] public string $from = '';
-
-    /**
-     * A product that does not exist gives a 404 page. Only the page can do that: Phem renders
-     * the form in the page, so an HTTP error of the form gives a 500 page.
-     */
-    public function mount(ProductLookup $products): void
-    {
-        $products->find($this->id);
-    }
 
     public function render(): Node
     {

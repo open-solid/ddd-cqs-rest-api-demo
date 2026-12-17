@@ -8,9 +8,3 @@ services:
 
     Api\:
         resource: '../src/'
-
-    # The Swagger UI page: the template of the api context replaces the template of the bundle.
-    OpenSolid\OpenApiBundle\Controller\OpenApiController:
-        arguments:
-            $template: '%kernel.context_dir%/templates/swagger_ui.html.php'
-        tags: ['controller.service_arguments']

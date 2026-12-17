@@ -24,8 +24,6 @@ application that uses the endpoints of the `api` context.
     controllers and console commands. Its namespace is `Admin\` or `Api\`.
     The admin context has a directory for each module there, such as
     `context/admin/src/Product`.
-  - `context/api/templates/` holds the PHP templates of the api context: the
-    Swagger UI page.
   - `context/admin/assets/` and `context/admin/importmap.php` hold the
     JavaScript entry point, the Tailwind input CSS and `controllers.json`,
     which enables the Stimulus controllers of Phem.
@@ -96,9 +94,27 @@ src/<Context>/<Module>/
   an extension comes from its class name. When two modules have the same name,
   add the context to the class name, such as `BackofficeProductExtension` for a
   `Backoffice/Product` module.
-- Declare each new module in `config/archon.php`, with its imports and exports.
-  Each context is also a module there. A context imports the modules that it
-  uses, and a module exports `Application` and `Domain` for the contexts.
+- `config/archon.php` declares the layers and the rules between them. Archon
+  checks the services of the container when it compiles. A new module needs
+  no change there: Archon finds its layers by their names.
+- The `Domain`, `Application` and `Infrastructure` layers are isolated. A layer
+  of a module uses the layers of its own module and the `Domain` layer of the
+  shared core only. Add the full namespace of a layer of another module to
+  `canUse()` when a module needs that layer.
+- Archon checks the concrete service behind an alias. A handler gets the
+  Doctrine repository behind a repository interface, so the `Application`
+  layer can use the `Infrastructure` layer of its module there. Type the
+  parameter of a handler with the interface of the `Domain` layer.
+- The `Presentation` layer is the code of the contexts:
+  `Admin\<Module>\Presentation` and `Api\Presentation`. It can use the
+  `Application` and `Domain` layers of all the modules, so a new module and a
+  new context need no change there. It cannot use the `Infrastructure` layer.
+- Put each service of a context in a `Presentation` namespace. Archon rejects
+  a service of `Admin\` or `Api\` that is in no layer.
+- The `OpenSolid` layer holds the buses. The `Presentation` layer and the
+  `Infrastructure` layer can use it.
+- `make console c="debug:architecture"` shows the layers and their
+  dependencies.
 - The `ModuleExtension` registers the Doctrine mapping of the module. Do not
   add the mapping to `config/packages/doctrine.yaml`.
 - The Domain layer does not depend on the Application layer or on the
@@ -253,10 +269,10 @@ src/<Context>/<Module>/
 - `ActivityPage` of the admin shows the log, at `/activity`, with a filter of
   the event. `ActivityDetailPage` shows the time, the event and the payload of
   one activity, at `/activity/{id}`. A link of the log opens it in a modal.
-- The module imports only `Shared.Core` in `config/archon.php`: it uses the
-  base class of the events, and no class of another module. No module uses
-  the activity log. The tests of the module use the events and the commands
-  of the products as examples.
+- The module uses the base class of the events, and no class of another
+  module. No module uses the activity log: the layers of the modules are
+  isolated in `config/archon.php`. The tests of the module use the events and
+  the commands of the products as examples.
 
 ## Commands and queries
 
@@ -378,8 +394,9 @@ src/<Context>/<Module>/
   `Button` of the admin or a part of Phem UI, such as a dialog trigger. Thus
   an action of an item is a `ButtonLink`, and a `ButtonLink` with `modal`
   opens the details of the item, as the link of an activity does.
-- Phem reads the query string after `mount()`. A page that needs a `#[Url]`
-  value in its `mount()` reads it from the `Request`.
+- A `#[Url]` property has its value of the query string in `mount()`. Thus a
+  page that loads its data in `mount()` uses the property, and it does not
+  read the `Request`.
 - Use the `Autocomplete` of Phem UI for a filter with suggestions of the
   server, such as the event filter of `ActivityPage`. Keep the text in a state
   in the `onChange` handler of its input, filter the suggestions in the
@@ -453,9 +470,11 @@ src/<Context>/<Module>/
   confirm dialog of `AdminLayout`.
 - Report the result of a command with a toast: `$reply->toast->success()`.
   `AdminLayout` holds the `ToastViewport`.
-- A page with an id in its URL finds the entity in its `mount()`, with a lookup
-  service such as `ProductLookup`, which throws a 404 error. Do not throw an
-  HTTP error in a child component: Phem gives a 500 page for it.
+- A component that gets an id of the URL finds the entity in its `mount()`,
+  with a lookup service such as `ProductLookup`, which throws a 404 error. The
+  page or a child component can do this: `ProductPage` and `ProductForm` are
+  the examples. Do not find the entity twice. Do not throw an HTTP error in a
+  `<Suspense>` boundary that streams: the response then keeps the 200 status.
 - Run `make check` after each change of a `.phem` file.
 
 ### Api context (OpenApiBundle)
@@ -475,12 +494,11 @@ src/<Context>/<Module>/
 - The Swagger UI is at `/` and the OpenAPI document is at `/openapi.json`.
   `context/api/config/openapi/api.yaml` holds the fixed parts of the document,
   such as `info`.
-- `context/api/templates/swagger_ui.html.php` is the Swagger UI page. It
-  replaces the template of the bundle: `context/api/config/services.yaml` gives
-  it to `OpenApiController`. Its request interceptor asks for JSON, because
-  Swagger UI sends `Accept: */*` for a response with the `application/json`
-  media type. Delete the template and its service when the bundle has the
-  interceptor.
+- The Swagger UI page is the template of the bundle. Its request interceptor
+  asks for JSON, because Swagger UI sends `Accept: */*` for a response with the
+  `application/json` media type. The `openapi.swagger_ui.default_accept`
+  option holds the media type. Its default value is `application/json`, so
+  `context/api/config/packages/openapi.yaml` does not set it.
 - An endpoint that returns a list has `#[GetCollection]` and returns a `Page`
   of `Presentation/Common`. A `Page` gives the paginator of a query to the
   bundle and converts each item to its response class. The response has the
@@ -540,6 +558,17 @@ src/<Context>/<Module>/
   CSS. Its entrypoint, `etc/docker/admin/entrypoint.sh`, starts each compiler
   with the `compile` function, and then starts the web server as the main
   process. The function starts a compiler again when it stops.
+- `phemc watch` also serves the hot reload stream of Phem. An open page of the
+  admin then shows a change with its state, and it does not load again. The
+  changes are those of a `.phem` file, of a PHP class of `context/admin/src`
+  or of `src/`, of the assets of the admin and of the CSS of Tailwind. A
+  change of a JavaScript file loads the page again.
+- The stream is on port 35729 of the `admin` server (`--hot`). The `proxy`
+  server gives it to the browser at https://hot.store.localhost (`--hot-url`),
+  so an HTTPS page can use it. Hot reload runs only with the debug mode of
+  the kernel.
+- A FrankenPHP worker starts again after a build of `phemc`, because it
+  watches `var/phem`. The page then renders with the new code.
 - The `messenger` server runs the Messenger worker:
   `messenger:consume async`. It consumes the domain events of all contexts. It
   has its own container, with a restart when the worker stops and no health

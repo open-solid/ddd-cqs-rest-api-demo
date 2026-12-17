@@ -10,8 +10,13 @@ compile() {
     while true; do "$@"; sleep 2; done
 }
 
-# Compiles the .phem files to var/phem, and compiles them again when you save them.
-compile vendor/bin/phemc watch context/admin/src &
+# Compiles the .phem files to var/phem, and compiles them again when you save them. It also serves
+# the hot reload stream on port 35729: the proxy gives it to the browser at
+# https://hot.store.localhost. A change of the assets of the admin, of the CSS of Tailwind or of a
+# PHP class of src/ also updates the open pages.
+compile vendor/bin/phemc watch context/admin/src \
+    --hot 0.0.0.0:35729 --hot-url https://hot.store.localhost \
+    --assets context/admin/assets --assets var/tailwind --code src &
 
 # Builds the CSS with Tailwind, and builds it again when a source changes.
 compile php bin/console tailwind:build --watch &
