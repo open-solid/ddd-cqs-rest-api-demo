@@ -16,6 +16,8 @@ final class ProductsPageTest extends AdminKernelTestCase
 {
     use InteractsWithPhem;
 
+    private const string ROWS = 'tbody tr';
+
     private string $mouseId;
 
     protected function setUp(): void
@@ -42,6 +44,78 @@ final class ProductsPageTest extends AdminKernelTestCase
             ->assertDontSee('Keyboard 11')
             ->assertSee('1–10 of 13 products')
             ->assertSee('Page 1 of 2');
+    }
+
+    public function testTheHeadOfAColumnSortsTheProducts(): void
+    {
+        $page = $this->visit('/products')
+            ->assertSelectorExists('thead th[aria-sort="ascending"] button')
+            ->assertSelectorTextContains('thead th[aria-sort="ascending"]', 'Name')
+            ->assertSelectorCount(4, 'thead th button')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'Keyboard 01');
+
+        // The first click on the head of another column sorts its values up.
+        $page->click('thead th:nth-child(2) button')
+            ->assertQuery('sort', 'price')
+            ->assertSelectorTextContains('thead th[aria-sort="ascending"]', 'Price')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'Mouse');
+
+        // The next click sorts them down.
+        $page->click('thead th:nth-child(2) button')
+            ->assertQuery('sort', '-price')
+            ->assertSelectorTextContains('thead th[aria-sort="descending"]', 'Price')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'Keyboard 01')
+            ->assertDontSee('Mouse');
+    }
+
+    public function testSortsTheProductsFromTheUrl(): void
+    {
+        $this->visit('/products?sort=-name')
+            ->assertSelectorTextContains('thead th[aria-sort="descending"]', 'Name')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'Mouse')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(2)', 'Keyboard 12');
+    }
+
+    public function testTheNamesGiveTheOrderOfTheProductsWithTheSameValue(): void
+    {
+        $this->visit('/products?sort=currency')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'Mouse')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(2)', 'Keyboard 01')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(10)', 'Keyboard 09');
+
+        // The names stay in the order of the alphabet in the other direction.
+        $this->visit('/products?sort=-currency')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'Keyboard 01')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(10)', 'Keyboard 10');
+    }
+
+    public function testAChangeOfTheSortShowsTheFirstPage(): void
+    {
+        $this->visit('/products?page=2')
+            ->assertSee('11–13 of 13 products')
+            ->click('thead th:nth-child(1) button')
+            ->assertQuery('sort', '-name')
+            ->assertQuery('page', null)
+            ->assertSee('1–10 of 13 products')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'Mouse');
+    }
+
+    public function testTheSortStaysWithAChangeOfThePage(): void
+    {
+        $this->visit('/products?sort=-name')
+            ->click('nav[aria-label="Pages"] button:last-of-type')
+            ->assertQuery('sort', '-name')
+            ->assertQuery('page', '2')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'Keyboard 03')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(3)', 'Keyboard 01');
+    }
+
+    public function testIgnoresASortOfTheUrlThatIsNotValid(): void
+    {
+        $this->visit('/products?sort=id')
+            ->assertSelectorTextContains('thead th[aria-sort="ascending"]', 'Name')
+            ->assertSelectorCount(1, 'thead th[aria-sort]')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'Keyboard 01');
     }
 
     public function testChangesThePage(): void

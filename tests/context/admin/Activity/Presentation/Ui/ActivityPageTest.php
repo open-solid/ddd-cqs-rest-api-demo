@@ -21,6 +21,7 @@ final class ActivityPageTest extends AdminKernelTestCase
 
     private const string PRODUCT_ID = '0197a5d6-3c5e-7b3a-9c41-2f6d8e4b1a70';
     private const string ROWS = 'section[aria-label="Activities"] tbody tr';
+    private const string HEADS = 'section[aria-label="Activities"] thead th';
     private const string MORE = 'section[aria-label="Activities"] [data-more]';
     private const string DETAILS = 'a[href^="/activity/"][data-phem-modal]';
     private const string FILTER = '#event-input';
@@ -72,6 +73,78 @@ final class ActivityPageTest extends AdminKernelTestCase
             ->assertSelectorTextContains(self::ROWS.':nth-child(4)', 'ProductPriceChanged')
             ->assertSelectorExists(self::MORE)
             ->assertSelectorTextContains('section[aria-label="Activities"] [role="status"]', '50 activities');
+    }
+
+    public function testTheHeadOfAColumnSortsTheLog(): void
+    {
+        $page = $this->visit('/activity')
+            ->assertSelectorCount(2, self::HEADS.' button')
+            ->assertSelectorTextContains(self::HEADS.'[aria-sort="descending"]', 'Time');
+
+        // The first click on the head of another column sorts its values up.
+        $page->click(self::HEADS.':nth-child(2) button')
+            ->assertQuery('sort', 'event')
+            ->assertSelectorTextContains(self::HEADS.'[aria-sort="ascending"]', 'Event')
+            ->assertSelectorCount(20, self::ROWS)
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'ProductCreated')
+            // The activities of one event have the newest activity first.
+            ->assertSelectorTextContains(self::ROWS.':nth-child(2)', '2026-01-17 08:00:00')
+            ->assertSee('50 activities');
+
+        // The next click sorts them down.
+        $page->click(self::HEADS.':nth-child(2) button')
+            ->assertQuery('sort', '-event')
+            ->assertSelectorTextContains(self::HEADS.'[aria-sort="descending"]', 'Event')
+            ->assertSelectorCount(20, self::ROWS)
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', '2026-02-01 10:02:00')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(4)', 'ProductPriceChanged');
+    }
+
+    public function testSortsTheLogFromTheUrlWithTheOldestActivityFirst(): void
+    {
+        $this->visit('/activity?sort=time')
+            ->assertSelectorTextContains(self::HEADS.'[aria-sort="ascending"]', 'Time')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', '2026-01-15 10:00:00')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', 'ProductCreated')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(2)', '2026-01-15 11:00:00');
+    }
+
+    public function testLoadsTheNextActivitiesInTheOrderOfTheSort(): void
+    {
+        $this->visit('/activity?sort=time')
+            ->visible(self::MORE)
+            ->visible(self::MORE)
+            ->assertSelectorCount(50, self::ROWS)
+            ->assertSelectorTextContains(self::ROWS.':nth-child(21)', '2026-01-16 06:00:00')
+            ->assertSelectorTextContains(self::ROWS.':last-child', '2026-02-01 10:02:00')
+            ->assertSelectorNotExists(self::MORE);
+    }
+
+    public function testAChangeOfTheSortStartsANewFeed(): void
+    {
+        $this->visit('/activity')
+            ->visible(self::MORE)
+            ->assertSelectorCount(40, self::ROWS)
+            ->click(self::HEADS.':nth-child(1) button')
+            ->assertQuery('sort', 'time')
+            ->assertSelectorCount(20, self::ROWS)
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', '2026-01-15 10:00:00');
+    }
+
+    public function testTheSortStaysWithTheFilter(): void
+    {
+        $this->visit('/activity?event=ProductRenamed&sort=time')
+            ->assertSelectorCount(3, self::ROWS)
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', '2026-02-01 10:00:00')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(3)', '2026-02-01 10:02:00');
+    }
+
+    public function testIgnoresASortOfTheUrlThatIsNotValid(): void
+    {
+        $this->visit('/activity?sort=payload')
+            ->assertSelectorTextContains(self::HEADS.'[aria-sort="descending"]', 'Time')
+            ->assertSelectorCount(1, self::HEADS.'[aria-sort]')
+            ->assertSelectorTextContains(self::ROWS.':nth-child(1)', '2026-02-01 10:02:00');
     }
 
     public function testTheListScrollsBelowTheHeadOfTheTable(): void

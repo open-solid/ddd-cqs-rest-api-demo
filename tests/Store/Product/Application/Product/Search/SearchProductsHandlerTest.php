@@ -5,6 +5,7 @@ namespace App\Tests\Store\Product\Application\Product\Search;
 use App\Store\Product\Application\Product\Search\SearchProducts;
 use App\Store\Product\Application\Product\Search\SearchProductsHandler;
 use App\Store\Product\Application\Product\Search\ProductListItem;
+use App\Store\Product\Application\Product\Search\ProductSort;
 use App\Shared\Core\Domain\Model\CurrencyCode;
 use App\Shared\Core\Domain\Model\Pagination;
 use App\Shared\Core\Domain\Model\SearchTerm;
@@ -28,6 +29,78 @@ final class SearchProductsHandlerTest extends TestCase
 
         self::assertSame(['Keyboard', 'Monitor', 'Mouse'], self::names($result));
         self::assertSame(3, $result->getTotalItems());
+    }
+
+    public function testReturnsTheProductsInTheOtherOrderOfTheirNames(): void
+    {
+        $handler = self::handler(
+            ProductMother::create(name: 'Mouse'),
+            ProductMother::create(name: 'Keyboard'),
+            ProductMother::create(name: 'Monitor'),
+        );
+
+        $result = $handler(new SearchProducts(direction: \SortDirection::Descending));
+
+        self::assertSame(['Mouse', 'Monitor', 'Keyboard'], self::names($result));
+    }
+
+    public function testSortsTheProductsByTheirPrice(): void
+    {
+        $handler = self::handler(
+            ProductMother::create(name: 'Mouse', amount: 1950),
+            ProductMother::create(name: 'Keyboard', amount: 4999),
+            ProductMother::create(name: 'Cable', amount: 500),
+        );
+
+        self::assertSame(['Cable', 'Mouse', 'Keyboard'], self::names($handler(new SearchProducts(sort: ProductSort::Price))));
+        self::assertSame(
+            ['Keyboard', 'Mouse', 'Cable'],
+            self::names($handler(new SearchProducts(sort: ProductSort::Price, direction: \SortDirection::Descending))),
+        );
+    }
+
+    public function testSortsTheProductsByTheirCurrency(): void
+    {
+        $handler = self::handler(
+            ProductMother::create(name: 'Mouse', currency: 'USD'),
+            ProductMother::create(name: 'Keyboard', currency: 'GBP'),
+            ProductMother::create(name: 'Cable', currency: 'EUR'),
+        );
+
+        self::assertSame(['Cable', 'Keyboard', 'Mouse'], self::names($handler(new SearchProducts(sort: ProductSort::Currency))));
+        self::assertSame(
+            ['Mouse', 'Keyboard', 'Cable'],
+            self::names($handler(new SearchProducts(sort: ProductSort::Currency, direction: \SortDirection::Descending))),
+        );
+    }
+
+    public function testSortsTheProductsByTheTimeOfTheirCreation(): void
+    {
+        $handler = self::handler(
+            ProductMother::create(name: 'Mouse', createdAt: '2026-01-15 11:00:00'),
+            ProductMother::create(name: 'Keyboard', createdAt: '2026-01-15 12:00:00'),
+            ProductMother::create(name: 'Cable', createdAt: '2026-01-15 10:00:00'),
+        );
+
+        self::assertSame(['Cable', 'Mouse', 'Keyboard'], self::names($handler(new SearchProducts(sort: ProductSort::Created))));
+        self::assertSame(
+            ['Keyboard', 'Mouse', 'Cable'],
+            self::names($handler(new SearchProducts(sort: ProductSort::Created, direction: \SortDirection::Descending))),
+        );
+    }
+
+    public function testSortsTheProductsOfAllThePages(): void
+    {
+        $handler = self::handler(
+            ProductMother::create(name: 'A', amount: 300),
+            ProductMother::create(name: 'B', amount: 100),
+            ProductMother::create(name: 'C', amount: 400),
+            ProductMother::create(name: 'D', amount: 200),
+        );
+
+        $result = $handler(new SearchProducts(new Pagination(2, 2), sort: ProductSort::Price));
+
+        self::assertSame(['A', 'C'], self::names($result));
     }
 
     public function testMapsAProductToAListItem(): void

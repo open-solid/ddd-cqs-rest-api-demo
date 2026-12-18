@@ -21,7 +21,11 @@ final readonly class SearchProductsHandler
      */
     public function __invoke(SearchProducts $query): Paginator
     {
-        $criteria = Criteria::create()->orderBy(['name' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending]);
+        // The name and the id give the order of two products with the same value.
+        $criteria = Criteria::create()->orderBy([$query->sort->field() => $query->direction] + [
+            'name' => \SortDirection::Ascending,
+            'id' => \SortDirection::Ascending,
+        ]);
 
         if (null !== $query->search) {
             $criteria->andWhere(Criteria::expr()->contains('name', $query->search->value));

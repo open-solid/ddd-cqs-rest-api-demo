@@ -2,23 +2,31 @@
 
 namespace Admin\Activity\Presentation\Ui;
 
-use App\Platform\Activity\Application\Activity\Search\SearchActivities;
+use App\Platform\Activity\Application\Activity\Search\{ActivitySort, SearchActivities};
 use App\Shared\Core\Domain\Model\Pagination;
 use OpenSolid\Core\Application\Query\Bus\QueryBus;
 use Phem\Attribute\{Component, Prop, State};
-use Phem\{Feed, Node};
+use Phem\{Feed, Html, Node};
+use Phem\Ui\Sort;
+use Phem\Ui\SortDirection as TableSortDirection;
 
 use function Admin\Shared\Presentation\Ui\{ButtonLink, EyeIcon};
+use function Phem\Ui\{CaretDownIcon, CaretUpDownIcon, CaretUpIcon};
 
 /**
- * The activities of the log, with the newest activity first. It is a feed: the browser keeps the
- * activities that it has, and the server sends only the next activities when the end of the list
- * comes into view. The list scrolls in its own box, below the head of the table.
+ * The activities of the log, with the newest activity first when the user sets no sort. It is a
+ * feed: the browser keeps the activities that it has, and the server sends only the next
+ * activities when the end of the list comes into view. The list scrolls in its own box, below the
+ * head of the table. The head of a column sorts the log by its value.
+ *
+ * The table is a native table, and not the Table of Phem UI: a feed element is in the markup of
+ * its own component, and the rows of a Table are the children of another component.
  *
  * The link of an activity opens its page in a modal: the time, the event and the payload.
  *
- * The log only grows at its start. Thus the next page can give again some activities that the
- * feed has, and it does not skip an activity: the feed shows each activity one time.
+ * The log only grows: it loses no activity. Thus, in each order, the next page can give again
+ * some activities that the feed has, and it does not skip an activity: the feed shows each
+ * activity one time.
  */
 #[Component]
 final class ActivityFeed
@@ -28,6 +36,15 @@ final class ActivityFeed
 
     /** The name of the event of the activities, or '' for all events. The page checks it. */
     #[Prop] public string $event = '';
+
+    /**
+     * The sort of the log: a value of ActivitySort, with a `-` before it for the other direction,
+     * such as `-time`. The page checks it.
+     */
+    #[Prop] public string $sort = '';
+
+    /** The handler of the page that changes the sort. */
+    #[Prop] public \Closure $onSort;
 
     /** The last page of the log that the feed loaded. */
     #[State] public int $page = 0;
@@ -39,6 +56,16 @@ final class ActivityFeed
     #[State] public int $total = 0;
 
     public Feed $activities;
+
+    /**
+     * The sort of a text of the URL: the newest activity first for no sort and for a text that is
+     * not a sort of the log.
+     */
+    public static function sorting(string $sort): Sort
+    {
+        return Sort::parse($sort, array_column(ActivitySort::cases(), 'value'))
+            ?? new Sort(ActivitySort::Time->value, TableSortDirection::Descending);
+    }
 
     public function mount(QueryBus $queryBus): void
     {
@@ -69,14 +96,14 @@ final class ActivityFeed
                     <table className="w-full text-left text-sm">
                         <thead className="text-muted-foreground">
                             <tr>
-                                <th scope="col" className="sticky top-0 z-10 bg-background px-5 py-3 font-normal shadow-[inset_0_-1px_0_var(--color-border)]">Time</th>
-                                <th scope="col" className="sticky top-0 z-10 bg-background px-5 py-3 font-normal shadow-[inset_0_-1px_0_var(--color-border)]">Event</th>
+                                <ActivitySortHead sortKey="time" sort={{ sort }} onSort={{ onSort }}>Time</ActivitySortHead>
+                                <ActivitySortHead sortKey="event" sort={{ sort }} onSort={{ onSort }}>Event</ActivitySortHead>
                                 <th scope="col" className="sticky top-0 z-10 w-px bg-background px-5 py-3 font-normal shadow-[inset_0_-1px_0_var(--color-border)]"><span className="sr-only">Details</span></th>
                             </tr>
                         </thead>
                         <tbody phem:feed={{ activities }}>
                             {% for activity in activities %}
-                                <tr className="border-b border-border last:border-b-0">
+                                <tr className="border-b border-border transition-colors last:border-b-0 hover:bg-muted/50">
                                     <td className="px-5 py-3 whitespace-nowrap text-muted-foreground tabular-nums">{{ activity.occurredAt|date('Y-m-d H:i:s') }}</td>
                                     <td className="px-5 py-3">
                                         <span className="inline-flex rounded-full bg-card px-2.5 py-1 text-xs whitespace-nowrap text-primary">{{ activity.event }}</span>
@@ -115,9 +142,12 @@ final class ActivityFeed
     private function load(QueryBus $queryBus): void
     {
         $page = max(0, $this->page) + 1;
+        $sorting = self::sorting($this->sort);
         $activities = $queryBus->ask(new SearchActivities(
             new Pagination($page, self::BATCH),
             '' === $this->event ? null : $this->event,
+            ActivitySort::from($sorting->key),
+            TableSortDirection::Descending === $sorting->direction ? \SortDirection::Descending : \SortDirection::Ascending,
         ));
 
         $this->activities->append(...iterator_to_array($activities, false));
@@ -125,4 +155,36 @@ final class ActivityFeed
         $this->hasMore = $page < $activities->getLastPage();
         $this->total = $activities->getTotalItems();
     }
+}
+
+/**
+ * The head of a column of the log, as a button that sorts the log by its key. It has the look and
+ * the behavior of a sortable TableHead of Phem UI: a click gives the key, and the next click gives
+ * the key with a `-` before it. The head stays at the top of the box of the list.
+ *
+ * @param string   $sortKey a value of ActivitySort
+ * @param string   $sort    the sort that the log has, such as `-time`
+ * @param \Closure $onSort  the handler that gets the next sort
+ */
+#[Component]
+function ActivitySortHead(string $sortKey, string $sort, \Closure $onSort, ?Html $children = null): Node
+{
+    $sorting = Sort::parse($sort, [$sortKey]);
+    $direction = $sorting?->direction;
+    $next = (string) ($sorting?->reversed() ?? new Sort($sortKey));
+
+    return (
+        <th scope="col" aria-sort={{ direction ? direction.aria : null }} data-sorted={{ direction ? direction.aria : null }} className="sticky top-0 z-10 bg-background px-5 py-1.5 font-normal shadow-[inset_0_-1px_0_var(--color-border)]">
+            <button type="button" onClick={{ onSort(next) }} phem:lock className="-mx-2 inline-flex h-8 items-center gap-1 rounded-control px-2 font-medium select-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring in-data-sorted:text-foreground">
+                {{ children }}
+                {% if direction is null %}
+                    <CaretUpDownIcon className="opacity-50" />
+                {% elseif direction.value == 'asc' %}
+                    <CaretUpIcon />
+                {% else %}
+                    <CaretDownIcon />
+                {% endif %}
+            </button>
+        </th>
+    );
 }

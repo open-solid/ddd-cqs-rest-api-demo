@@ -23,7 +23,11 @@ final readonly class SearchActivitiesHandler
     public function __invoke(SearchActivities $query): Paginator
     {
         // The id of an activity is a UUID of version 7, so it gives the order of two activities of the same second.
-        $criteria = Criteria::create()->orderBy(['occurredAt' => \SortDirection::Descending, 'id' => \SortDirection::Descending]);
+        // The activities of one event have the newest activity first.
+        $criteria = Criteria::create()->orderBy(match ($query->sort) {
+            ActivitySort::Time => ['occurredAt' => $query->direction, 'id' => $query->direction],
+            ActivitySort::Event => ['event' => $query->direction, 'occurredAt' => \SortDirection::Descending, 'id' => \SortDirection::Descending],
+        });
 
         if (null !== $query->event) {
             $criteria->andWhere(Criteria::expr()->eq('event', $query->event));

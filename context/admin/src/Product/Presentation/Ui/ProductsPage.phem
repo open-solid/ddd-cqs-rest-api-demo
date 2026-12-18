@@ -13,8 +13,8 @@ use function Admin\Shared\Presentation\Ui\{AdminLayout, Button, ButtonLink, Plus
 use function Phem\Ui\{Input, SelectIcon, SelectItem, SelectItemIndicator, SelectItemText, SelectLabel, SelectList, SelectPopup, SelectTrigger, SelectValue};
 
 /**
- * The product list of the admin. The search, the filter and the page number are in the URL,
- * so a link opens the same view. The list under them has no state: it asks for the products
+ * The product list of the admin. The search, the filter, the sort and the page number are in the
+ * URL, so a link opens the same view. The list under them has no state: it asks for the products
  * again in each render. The "New product" button and the "Edit" links open their forms in a
  * modal over the list.
  */
@@ -28,6 +28,9 @@ final class ProductsPage
 
     #[State, Url] public string $currency = '';
 
+    /** The sort of the list: a value of ProductSort, with a `-` before it for the other direction. */
+    #[State, Url] public string $sort = 'name';
+
     #[State, Url(history: true)] public int $page = 1;
 
     /**
@@ -36,6 +39,15 @@ final class ProductsPage
      */
     public function firstPage(): void
     {
+        $this->page = 1;
+    }
+
+    /**
+     * A click on the head of a column: the list starts again at its first page.
+     */
+    public function sortBy(string $sort): void
+    {
+        $this->sort = $sort;
         $this->page = 1;
     }
 
@@ -120,7 +132,7 @@ final class ProductsPage
                         </Button>
                     {% endif %}
                 </div>
-                <ProductList search={{ query }} currency={{ currency }} page={{ page }} onPage={{ goTo }} onDelete={{ delete }} />
+                <ProductList search={{ query }} currency={{ currency }} sort={{ sort }} page={{ page }} onSort={{ sortBy }} onPage={{ goTo }} onDelete={{ delete }} />
             </AdminLayout>
         );
     }

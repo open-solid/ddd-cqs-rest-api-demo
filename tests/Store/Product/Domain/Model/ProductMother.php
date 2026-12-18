@@ -15,7 +15,8 @@ use App\Store\Product\Domain\Model\Props\CreateProductProps;
 final class ProductMother
 {
     /**
-     * @param bool $pullEvents false keeps the ProductCreated event in the product
+     * @param bool        $pullEvents false keeps the ProductCreated event in the product
+     * @param string|null $createdAt  the time of the creation, or null for the time of the test
      */
     public static function create(
         ?ProductId $id = null,
@@ -23,6 +24,7 @@ final class ProductMother
         int $amount = 4999,
         string $currency = 'USD',
         bool $pullEvents = true,
+        ?string $createdAt = null,
     ): Product {
         $product = Product::create(new CreateProductProps(
             $id ?? ProductId::generate(),
@@ -32,6 +34,11 @@ final class ProductMother
 
         if ($pullEvents) {
             $product->pullDomainEvents();
+        }
+
+        if (null !== $createdAt) {
+            // A product gets the time of its creation from the clock, and no method changes it.
+            new \ReflectionProperty(Product::class, 'createdAt')->setValue($product, new \DateTimeImmutable($createdAt));
         }
 
         return $product;

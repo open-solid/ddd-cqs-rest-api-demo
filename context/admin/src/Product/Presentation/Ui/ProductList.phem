@@ -2,20 +2,24 @@
 
 namespace Admin\Product\Presentation\Ui;
 
-use App\Store\Product\Application\Product\Search\{SearchProducts, ProductListItem};
+use App\Store\Product\Application\Product\Search\{ProductListItem, ProductSort, SearchProducts};
 use App\Shared\Core\Domain\Error\InvalidCurrencyCode;
 use App\Shared\Core\Domain\Model\{CurrencyCode, Pagination, SearchTerm};
 use OpenSolid\Core\Application\Query\Bus\QueryBus;
 use OpenSolid\Core\Domain\Repository\Paginator;
 use Phem\Attribute\{Component, Prop};
 use Phem\Node;
+use Phem\Ui\{Sort, Table};
+use Phem\Ui\SortDirection as TableSortDirection;
 
 use function Admin\Shared\Presentation\Ui\{Button, ButtonLink, ChevronLeftIcon, ChevronRightIcon, ConfirmButton, PencilIcon, TrashIcon};
+use function Phem\Ui\{TableBody, TableCell, TableHead, TableHeader, TableRow};
 
 /**
  * One page of the products, with the actions of each product and the buttons that change the
- * page. It has no state, so it asks for the products again in each render: after a change of the
- * search, of the filter or of the page number, and after a change of a product.
+ * page. The head of a column sorts the products by its value. It has no state, so it asks for the
+ * products again in each render: after a change of the search, of the filter, of the sort or of
+ * the page number, and after a change of a product.
  */
 #[Component]
 final class ProductList
@@ -26,7 +30,16 @@ final class ProductList
     /** The currency of the price, or '' for all currencies. It comes from the URL. */
     #[Prop] public string $currency = '';
 
+    /**
+     * The sort of the products: a value of ProductSort, with a `-` before it for the other
+     * direction, such as `-price`. It comes from the URL.
+     */
+    #[Prop] public string $sort = '';
+
     #[Prop] public int $page = 1;
+
+    /** The handler of the page that changes the sort. */
+    #[Prop] public \Closure $onSort;
 
     /** The handler of the page that changes the page number. */
     #[Prop] public \Closure $onPage;
@@ -43,12 +56,18 @@ final class ProductList
     /** The position of the first product of the page in the full list, from 1. */
     public int $first = 0;
 
+    /** The sort that the products have. */
+    public Sort $sorting;
+
     public function mount(QueryBus $queryBus): void
     {
+        $this->sorting = self::sorting($this->sort);
         $this->products = $queryBus->ask(new SearchProducts(
             new Pagination(max(1, $this->page)),
             self::searchTerm($this->search),
             self::currencyCode($this->currency),
+            ProductSort::from($this->sorting->key),
+            TableSortDirection::Descending === $this->sorting->direction ? \SortDirection::Descending : \SortDirection::Ascending,
         ));
         $this->first = ($this->products->getCurrentPage() - 1) * $this->products->getItemsPerPage() + 1;
     }
@@ -60,6 +79,8 @@ final class ProductList
         $current = $this->products->getCurrentPage();
         $last = $this->products->getLastPage();
         $to = $this->first + $count - 1;
+        // The heads show the sort that the products have, and not the text of the URL.
+        $sorted = (string) $this->sorting;
         $fromList = ProductForm::FROM_LIST;
         // The delete of the only product of a page after the first leaves a page with no products.
         $emptiesPage = 1 === $count && $current > 1;
@@ -83,29 +104,29 @@ final class ProductList
 
         return (
             <section aria-label="Products" className="flex flex-col gap-4">
-                <div className="overflow-x-auto rounded-popup bg-background">
-                    <table className="w-full text-left text-sm">
-                        <thead className="text-muted-foreground">
-                            <tr>
-                                <th scope="col" className="px-5 py-3 font-normal">Name</th>
-                                <th scope="col" className="px-5 py-3 text-right font-normal">Price</th>
-                                <th scope="col" className="px-5 py-3 font-normal">Currency</th>
-                                <th scope="col" className="px-5 py-3 font-normal">Created</th>
-                                <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <div className="overflow-hidden rounded-popup bg-background">
+                    <Table sort={{ sorted }} onSort={{ onSort }}>
+                        <TableHeader>
+                            <TableRow className="hover:bg-transparent">
+                                <TableHead sortKey="name" className="px-5 font-normal">Name</TableHead>
+                                <TableHead sortKey="price" align="end" className="px-5 font-normal">Price</TableHead>
+                                <TableHead sortKey="currency" className="px-5 font-normal">Currency</TableHead>
+                                <TableHead sortKey="created" className="px-5 font-normal">Created</TableHead>
+                                <TableHead className="px-5"><span className="sr-only">Actions</span></TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {% for product in products %}
-                                <tr key={{ product.id }} className="border-t border-border">
-                                    <th scope="row" className="px-5 py-2 font-normal">
+                                <TableRow key={{ product.id }}>
+                                    <TableCell header className="px-5 whitespace-normal">
                                         <a href={{ path(ProductPage, {id: product.id}) }} className="rounded-sm hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{{ product.name }}</a>
-                                    </th>
-                                    <td className="px-5 py-2 text-right tabular-nums">{{ (product.amount / 100)|number_format(2) }}</td>
-                                    <td className="px-5 py-2">
+                                    </TableCell>
+                                    <TableCell align="end" className="px-5 tabular-nums">{{ (product.amount / 100)|number_format(2) }}</TableCell>
+                                    <TableCell className="px-5">
                                         <span className="inline-flex rounded-full bg-card px-2.5 py-1 text-xs text-primary">{{ product.currency }}</span>
-                                    </td>
-                                    <td className="px-5 py-2 text-muted-foreground">{{ product.createdAt|date('Y-m-d') }}</td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell className="px-5 text-muted-foreground">{{ product.createdAt|date('Y-m-d') }}</TableCell>
+                                    <TableCell className="px-3">
                                         <div className="flex justify-end gap-1">
                                             <ButtonLink href={{ path(EditProductPage, {id: product.id, from: fromList}) }} modal aria-label="Edit {{ product.name }}" title="Edit" variant="ghost" size="icon">
                                                 <PencilIcon className="size-4" />
@@ -114,11 +135,11 @@ final class ProductList
                                                 <TrashIcon className="size-4" />
                                             </ConfirmButton>
                                         </div>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             {% endfor %}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
                 <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3">
                     <p role="status" className="text-sm text-muted-foreground">{{ first }}–{{ to }} of {{ total }} {{ total == 1 ? 'product' : 'products' }}</p>
@@ -134,6 +155,15 @@ final class ProductList
                 </nav>
             </section>
         );
+    }
+
+    /**
+     * The sort of the URL: the order of the names for no sort and for a text that is not a sort
+     * of the products.
+     */
+    private static function sorting(string $sort): Sort
+    {
+        return Sort::parse($sort, array_column(ProductSort::cases(), 'value')) ?? new Sort(ProductSort::Name->value);
     }
 
     /**

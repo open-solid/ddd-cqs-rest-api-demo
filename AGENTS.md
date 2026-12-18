@@ -232,7 +232,8 @@ src/<Context>/<Module>/
   and it has no business rules. It uses constructor promotion, with a public
   constructor, no Props DTO and no value objects. Its values are primitive
   types. `RecordActivity`, `SearchActivities` and `FindActivity` have
-  primitive types also. Do not add a value object to the module.
+  primitive types also. Do not add a value object to the module. The sort of
+  `SearchActivities` is the `ActivitySort` enum, which has no rules.
 - An activity gets all its values from the event:
   - `id` is the id of the event. Thus `RecordActivityHandler` records nothing
     for an event that arrives again.
@@ -255,12 +256,15 @@ src/<Context>/<Module>/
   events of the past, so it has no rebuild command. The log has the events
   from the time of its first event only.
 - `SearchActivities` reads the log, with the newest activity first. It can
-  give the activities of one event only. It returns `Activity` objects, and
-  not a DTO: an activity does not change, and a Phem feed needs the entity.
+  give the activities of one event only. It can sort the log by the time or
+  by the name of the event (`ActivitySort`), in the two directions. The
+  activities of one event have the newest activity first. It returns
+  `Activity` objects, and not a DTO: an activity does not change, and a Phem
+  feed needs the entity.
 - `ListActivityEvents` gives the names of the events of the log, one time
   each. `FindActivity` gives one activity, or throws `ActivityNotFound`.
 - `ActivityPage` of the admin shows the log, at `/activity`, with a filter of
-  the event. `ActivityDetailPage` shows the time, the event and the payload of
+  the event and heads that sort the log. `ActivityDetailPage` shows the time, the event and the payload of
   one activity, at `/activity/{id}`. A link of the log opens it in a modal.
 - The module uses the base class of the events, and no class of another
   module. No module uses the activity log: the layers of the modules are
@@ -276,6 +280,11 @@ src/<Context>/<Module>/
 - Use value objects for the properties of a command or query, not primitive
   types. The exception is a message with `#[TransportStamp]` for an async
   transport: use primitive types there.
+- A query that sorts its list has a backed enum for the sort, next to the
+  query, such as `ProductSort` of `SearchProducts`. The query also has the
+  direction, with the `\SortDirection` enum of PHP. The handler adds the
+  fields that give the order of two items with the same value, so the pages
+  of the list are stable.
 - A handler is a `final readonly` class with `#[AsCommandHandler]` or
   `#[AsQueryHandler]`. The `__invoke()` method takes the message. The type of
   that parameter connects the handler to the message.
@@ -378,10 +387,15 @@ src/<Context>/<Module>/
   such as `ActivityFeed`. The items of a feed are Doctrine entities. An
   element with `onVisible` at the end of the list loads the next items, and
   it is in the box that scrolls. Give the component a `key` that changes with
-  its filter: a new key starts a new feed.
+  its filter and its sort: a new key starts a new feed.
 - A feed that loads the pages of a list with a page number is correct only for
-  a list that grows at its start and loses no item, such as the activity log.
-  The feed shows an item one time when a page gives it again.
+  a list that loses no item, such as the activity log. A new item then moves
+  the next items to a later position, in each order of the list. The feed
+  shows an item one time when a page gives it again.
+- A feed element is in the markup of its own component. It cannot be in the
+  children of a class component, such as the `Table` of Phem UI: the next
+  render of the feed then fails. Thus `ActivityFeed` has a native table, and
+  `ActivitySortHead` gives its heads the sort buttons of a `Table`.
 - An item of a feed can render only a template component: a function that
   only returns markup, such as `ButtonLink` and an icon. It cannot render the
   `Button` of the admin or a part of Phem UI, such as a dialog trigger. Thus
@@ -395,9 +409,18 @@ src/<Context>/<Module>/
   in the `onChange` handler of its input, filter the suggestions in the
   render, and set the filter in the `onClick` handler of an item. An empty
   text removes the filter.
-- Keep the search, the filters and the page number in the URL, with
+- Keep the search, the filters, the sort and the page number in the URL, with
   `#[State, Url]`. These values come from the user. Convert them to value
   objects in the component and ignore the values that are not valid.
+- Use the `Table` of Phem UI for a table of data, such as `ProductList`. Keep
+  the box of the table (`rounded-popup`, `bg-background`) around it, and give
+  `px-5` to its heads and its cells.
+- A `TableHead` with a `sortKey` sorts the list. The key is a value of the
+  sort enum of the query, such as `ProductSort`. The page keeps the sort in
+  the URL as one text, such as `-price`, and its handler of `onSort` shows the
+  first page again. Read the text with `Sort::parse()` and the values of the
+  enum, and use the default sort for a text that is not valid. Give the sort
+  that the list has to the `Table`, and not the text of the URL.
 - Use the Phem UI components (`Phem\Ui`) for the controls. Enable the Stimulus
   controller of a new component in `context/admin/assets/controllers.json`.
 - `context/admin/src/Shared/Presentation/Ui` holds the components that all the
@@ -602,12 +625,15 @@ src/<Context>/<Module>/
   executes the commands of the products and reads the activity log with the
   query bus.
 - The in-memory collection does not sort two equal `DateTimeImmutable` objects
-  by the next field of an `orderBy()`. Test such an order with the database.
+  or two equal value objects by the next field of an `orderBy()`. Test such an
+  order with the database, as `ProductsPageTest` does for the products with
+  the same currency.
 - The test of a page that reads a projection changes the data with
   `CommandBus::execute()`, so the projector runs. The tests have no Messenger
   worker: the subscribers run before the command returns.
 - Create an aggregate for a test with its Object Mother, such as
-  `ProductMother::create()`.
+  `ProductMother::create()`. Its `createdAt` parameter sets the time of the
+  creation, for a test of an order by that time.
 - Test the unhappy paths also. Each rule of a value object has a test for the
   values it rejects, and each handler has a test for each error it can throw.
 - Assert the specific domain error and its factory method, with

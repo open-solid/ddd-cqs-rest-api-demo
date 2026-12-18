@@ -2,6 +2,7 @@
 
 namespace App\Tests\Platform\Activity\Application\Activity\Search;
 
+use App\Platform\Activity\Application\Activity\Search\ActivitySort;
 use App\Platform\Activity\Application\Activity\Search\SearchActivities;
 use App\Platform\Activity\Application\Activity\Search\SearchActivitiesHandler;
 use App\Platform\Activity\Domain\Model\Activity;
@@ -25,6 +26,54 @@ final class SearchActivitiesHandlerTest extends TestCase
 
         self::assertSame(['ProductDeleted', 'ProductRenamed', 'ProductCreated'], self::events($result));
         self::assertSame(3, $result->getTotalItems());
+    }
+
+    public function testReturnsTheActivitiesWithTheOldestFirst(): void
+    {
+        $handler = self::handler(
+            ActivityMother::record(event: 'ProductRenamed', occurredAt: '2026-01-15 11:00:00'),
+            ActivityMother::record(event: 'ProductCreated', occurredAt: '2026-01-15 10:00:00'),
+            ActivityMother::record(event: 'ProductDeleted', occurredAt: '2026-01-15 12:00:00'),
+        );
+
+        $result = $handler(new SearchActivities(direction: \SortDirection::Ascending));
+
+        self::assertSame(['ProductCreated', 'ProductRenamed', 'ProductDeleted'], self::events($result));
+    }
+
+    public function testSortsTheActivitiesByTheNameOfTheirEvent(): void
+    {
+        $handler = self::handler(
+            ActivityMother::record(event: 'ProductRenamed', occurredAt: '2026-01-15 11:00:00'),
+            ActivityMother::record(event: 'ProductCreated', occurredAt: '2026-01-15 10:00:00'),
+            ActivityMother::record(event: 'ProductDeleted', occurredAt: '2026-01-15 12:00:00'),
+        );
+
+        self::assertSame(
+            ['ProductCreated', 'ProductDeleted', 'ProductRenamed'],
+            self::events($handler(new SearchActivities(sort: ActivitySort::Event, direction: \SortDirection::Ascending))),
+        );
+        self::assertSame(
+            ['ProductRenamed', 'ProductDeleted', 'ProductCreated'],
+            self::events($handler(new SearchActivities(sort: ActivitySort::Event, direction: \SortDirection::Descending))),
+        );
+    }
+
+    public function testTheActivitiesOfOneEventHaveTheNewestFirstInTheTwoDirections(): void
+    {
+        $old = ActivityMother::record(event: 'ProductRenamed', occurredAt: '2026-01-15 10:00:00');
+        $new = ActivityMother::record(event: 'ProductRenamed', occurredAt: '2026-01-15 12:00:00');
+        $created = ActivityMother::record(event: 'ProductCreated', occurredAt: '2026-01-15 11:00:00');
+        $handler = self::handler($old, $created, $new);
+
+        self::assertSame(
+            [$created, $new, $old],
+            iterator_to_array($handler(new SearchActivities(sort: ActivitySort::Event, direction: \SortDirection::Ascending)), false),
+        );
+        self::assertSame(
+            [$new, $old, $created],
+            iterator_to_array($handler(new SearchActivities(sort: ActivitySort::Event, direction: \SortDirection::Descending)), false),
+        );
     }
 
     public function testReturnsTheActivitiesOfTheLog(): void
