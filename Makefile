@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start install build certs up down restart worker ps logs sh console cc db-update phem check test stan version
+.PHONY: help start install build certs up down restart worker ps logs sh console cc db-update phem check classes test stan version
 
 DC  = docker compose -f etc/docker/compose.yaml
 PHP = $(DC) exec admin
@@ -68,8 +68,11 @@ db-update: ## Update the database schema from the entity mappings
 phem: ## Compile the .phem files of the admin context to var/phem
 	$(PHP) vendor/bin/phemc build context/admin/src
 
-check: ## Check the .phem files of the admin context
+check: classes ## Check the .phem files and the Tailwind classes of the admin context
 	$(PHP) vendor/bin/phemc check context/admin/src
+
+classes: ## Check that each Tailwind class has its canonical form: make classes a=--fix writes it
+	$(PHP) php etc/tailwind/classes.php $(a)
 
 test: phem ## Compile the .phem files and run the tests: make test a="--filter ProductTest"
 	$(PHP) php bin/phpunit $(a)

@@ -57,7 +57,7 @@ final class ActivityDetailPage
                     <div className="flex min-w-0 flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
                         <dt className="text-sm text-muted-foreground">Payload</dt>
                         <dd className="min-w-0">
-                            <pre className="max-h-[50dvh] overflow-auto font-mono text-xs break-words whitespace-pre-wrap">{{ activity.payload }}</pre>
+                            <pre className="max-h-[50dvh] overflow-auto font-mono text-xs wrap-break-word whitespace-pre-wrap">{{ activity.payload }}</pre>
                         </dd>
                     </div>
                 </dl>

@@ -17,8 +17,11 @@ container, so start the servers first.
 
 - `make start` starts the servers, installs the packages and updates the
   database.
-- `make check` checks the `.phem` files. Run it after each change of a `.phem`
-  file.
+- `make check` checks the `.phem` files and the Tailwind classes. Run it after
+  each change of a `.phem` file.
+- `make classes` checks only that each Tailwind class has its canonical form,
+  such as `wrap-break-word` and not `break-words`. `make classes a=--fix`
+  writes the canonical form in the files.
 - `make test` compiles the `.phem` files and runs the tests.
   `make test a="--filter ProductTest"` runs some tests only.
 - `make stan` runs PHPStan.
@@ -70,6 +73,8 @@ application that uses the endpoints of the `api` context.
     directory for each server that has its own files.
   - `etc/phpunit/phpunit.dist.xml` is the PHPUnit configuration.
   - `etc/phpstan/phpstan.dist.neon` is the PHPStan configuration.
+  - `etc/tailwind/classes.php` is the check of the Tailwind classes. It asks
+    the Tailwind binary of the project for the canonical form of each class.
 
 ## Modules
 
