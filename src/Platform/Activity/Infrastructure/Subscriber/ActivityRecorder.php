@@ -37,8 +37,9 @@ final readonly class ActivityRecorder
             }
         }
 
-        // The payload is a JSON text, with the letters and the slashes of a text as they are.
-        $payload = json_encode($data, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR);
+        // The payload is a JSON text in the format that a page shows: a value on each line, with
+        // the letters and the slashes of a text as they are. Thus a reader shows it as it is.
+        $payload = json_encode($data, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR);
 
         $this->commandBus->execute(new RecordActivity(
             $event->id,

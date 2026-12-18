@@ -43,6 +43,7 @@ final class ActivityRecorderTest extends TestCase
     /**
      * The event of the activity is the name of the event class. The payload is a JSON text of all
      * the data of the event: its id, its aggregate id, its time as a text, then its own values.
+     * The text has the format that a page shows.
      *
      * @param array<string, mixed> $values the values of the event class
      */
@@ -106,7 +107,7 @@ final class ActivityRecorderTest extends TestCase
         );
     }
 
-    public function testThePayloadIsAJsonTextWithTheLettersAndTheSlashesAsTheyAre(): void
+    public function testThePayloadIsAJsonTextWithAValueOnEachLineAndTheLettersAndTheSlashesAsTheyAre(): void
     {
         $event = new ProductRenamed(self::PRODUCT_ID, 'Ratón ñ 1/2');
 
@@ -115,7 +116,7 @@ final class ActivityRecorderTest extends TestCase
         self::assertInstanceOf(RecordActivity::class, $this->commands[0]);
         self::assertSame(
             sprintf(
-                '{"id":"%s","aggregateId":"%s","occurredOn":"%s","name":"Ratón ñ 1/2"}',
+                "{\n    \"id\": \"%s\",\n    \"aggregateId\": \"%s\",\n    \"occurredOn\": \"%s\",\n    \"name\": \"Ratón ñ 1/2\"\n}",
                 $event->id,
                 self::PRODUCT_ID,
                 $event->occurredOn->format(\DateTimeInterface::RFC3339_EXTENDED),

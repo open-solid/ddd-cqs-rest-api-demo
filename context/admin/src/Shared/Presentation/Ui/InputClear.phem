@@ -1,0 +1,28 @@
+<?phem
+
+namespace Admin\Shared\Presentation\Ui;
+
+use Phem\Attribute\Component;
+use Phem\Node;
+
+use function Phem\Ui\XIcon as UiXIcon;
+
+/**
+ * The clear button of a text input, at the right end of the input. It has the icon, the look and
+ * the place of the clear button of an Autocomplete, so the two inputs of a filter are the same.
+ *
+ * Put it after the input, in a `relative` element. Give the input the `peer` class, a placeholder
+ * and a padding on the right (`pr-10`): the button is hidden while the input shows its
+ * placeholder. Give the button its name in `aria-label` and in `title`.
+ *
+ * The button is not a tab stop, as the clear button of an Autocomplete.
+ */
+#[Component]
+function InputClear(mixed ...$rest): Node
+{
+    return (
+        <button type="button" tabindex="-1" className={{ classes('absolute top-0 right-2 flex h-full w-6 items-center justify-center border-0 bg-transparent p-0 text-foreground peer-placeholder-shown:hidden') }} {{ ...rest }}>
+            <UiXIcon />
+        </button>
+    );
+}

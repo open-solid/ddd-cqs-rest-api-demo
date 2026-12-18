@@ -123,7 +123,7 @@ final class ProductForm
                     <div className="flex flex-col gap-1">
                         <Select id="product-currency" phem:bind={{ draft.currency }} sideOffset={{ 4 }}>
                             <SelectLabel className="font-normal text-muted-foreground">Currency</SelectLabel>
-                            <SelectTrigger className="pl-4">
+                            <SelectTrigger className="pr-2.5 pl-4">
                                 <SelectValue />
                                 <SelectIcon />
                             </SelectTrigger>

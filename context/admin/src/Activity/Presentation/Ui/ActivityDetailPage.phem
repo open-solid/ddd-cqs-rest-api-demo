@@ -13,6 +13,8 @@ use function Admin\Shared\Presentation\Ui\{AdminLayout, ArrowLeftIcon};
 /**
  * The details of one activity: the time, the event and the payload. The link of an activity in
  * the log opens the page in a modal, and its URL shows it as a full page.
+ *
+ * The page shows the payload as it is: ActivityRecorder gives the JSON text a value on each line.
  */
 #[Page('/activity/{id}', requirements: ['id' => Requirement::UUID])]
 final class ActivityDetailPage
@@ -33,17 +35,6 @@ final class ActivityDetailPage
 
     public function render(): Node
     {
-        // The payload is a JSON text. The page shows it with a value on each line and with the
-        // letters of a text as they are. A payload that is not JSON shows as it is.
-        try {
-            $payload = json_encode(
-                json_decode($this->activity->payload, flags: \JSON_THROW_ON_ERROR),
-                \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR,
-            );
-        } catch (\JsonException) {
-            $payload = $this->activity->payload;
-        }
-
         return (
             <AdminLayout title="Activity" active="activity" modal={{ modal }}>
                 {% if not modal %}
@@ -66,7 +57,7 @@ final class ActivityDetailPage
                     <div className="flex min-w-0 flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
                         <dt className="text-sm text-muted-foreground">Payload</dt>
                         <dd className="min-w-0">
-                            <pre className="max-h-[50dvh] overflow-auto font-mono text-xs break-words whitespace-pre-wrap">{{ payload }}</pre>
+                            <pre className="max-h-[50dvh] overflow-auto font-mono text-xs break-words whitespace-pre-wrap">{{ activity.payload }}</pre>
                         </dd>
                     </div>
                 </dl>

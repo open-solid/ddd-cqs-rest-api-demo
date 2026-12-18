@@ -151,6 +151,27 @@ final class ProductsPageTest extends AdminKernelTestCase
             ->assertDontSee('Keyboard');
     }
 
+    public function testTheSearchHasAClearButtonThatKeepsTheOtherFilters(): void
+    {
+        $this->visit('/products?q=Mouse&currency=EUR&sort=-price')
+            ->assertSelectorExists('input[type=search].peer + button[aria-label="Clear the search"][title="Clear the search"]')
+            ->assertSelectorCount(1, 'tbody tr')
+            ->click('input[type=search] + button')
+            ->assertQuery('q', null)
+            ->assertQuery('currency', 'EUR')
+            ->assertQuery('sort', '-price')
+            ->assertSelectorExists('input[type=search][value=""]');
+    }
+
+    public function testTheClearButtonOfTheSearchGoesBackToTheFirstPage(): void
+    {
+        $this->visit('/products?q=Keyboard&page=2')
+            ->click('input[type=search] + button')
+            ->assertQuery('q', null)
+            ->assertQuery('page', null)
+            ->assertSelectorCount(10, 'tbody tr');
+    }
+
     public function testClearsTheFilters(): void
     {
         $this->visit('/products?q=Mouse&currency=EUR')

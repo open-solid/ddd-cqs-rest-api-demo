@@ -251,10 +251,13 @@ src/<Context>/<Module>/
     the log has: its activities keep the name of the past.
   - `payload` is a string: the JSON text of all the data of the event. It has
     each public property, with the `id`, the `aggregateId` and the
-    `occurredOn` of the event. `ActivityRecorder` makes the JSON text, and
-    Doctrine keeps it as it is (the `text` type). A reader of the payload
-    decodes it, as `ActivityDetailPage` does. The log has no column for an
-    aggregate, because the payload has the `aggregateId`.
+    `occurredOn` of the event. `ActivityRecorder` makes the JSON text in the
+    format that a page shows: a value on each line, with the letters and the
+    slashes of a text as they are. Doctrine keeps it as it is (the `text`
+    type), and `ActivityDetailPage` shows it as it is. Do not format the
+    payload in a page. A reader that needs a value decodes the text. The log
+    has no column for an aggregate, because the payload has the
+    `aggregateId`.
   - `occurredAt` is the `occurredOn` value of the event.
 - An activity stays in the log after the deletion of its aggregate.
   `ActivityRepository` has no `remove()`, and the table has no relation to
@@ -464,6 +467,14 @@ docker compose -f etc/docker/compose.yaml exec admin vendor/bin/phemc components
   filter and the suggestions.
 - A filter with suggestions does not check its value of the URL against a
   list. A value that the data does not have gives an empty list.
+- A text input of a filter has a clear button on its right: the
+  `ComboboxClear` of an `Autocomplete`, or the `InputClear` of
+  `Shared/Presentation/Ui` after an `Input`, as the search of `ProductsPage`
+  has. The two have the same icon.
+- An icon at the right end of a control has the distance to the border that
+  the text has on the left. The text has `pl-4`. Thus a `ComboboxActions` has
+  `pr-2`, an `InputClear` has this distance already, and a `SelectTrigger`
+  has `pr-2.5`.
 - Use a Phem feed (`Phem\Feed`) for a list that loads more items on demand,
   such as `ActivityFeed`. The items of a feed are Doctrine entities. An
   element with `onVisible` at the end of the list loads the next items, and

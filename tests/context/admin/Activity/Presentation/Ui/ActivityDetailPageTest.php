@@ -18,6 +18,9 @@ final class ActivityDetailPageTest extends AdminKernelTestCase
 
     private const string PRODUCT_ID = '0197a5d6-3c5e-7b3a-9c41-2f6d8e4b1a70';
 
+    /** A payload in the format of ActivityRecorder: a value on each line, with the letters and the slashes as they are. */
+    private const string PAYLOAD = "{\n    \"aggregateId\": \"".self::PRODUCT_ID."\",\n    \"name\": \"Ratón ñ\",\n    \"amount\": 3999,\n    \"url\": \"https://example.com/a\"\n}";
+
     private string $id;
 
     protected function setUp(): void
@@ -25,7 +28,7 @@ final class ActivityDetailPageTest extends AdminKernelTestCase
         $em = self::createSchema();
         $activity = ActivityMother::record(
             event: 'ProductPriceChanged',
-            payload: sprintf('{"aggregateId":"%s","name":"Ratón ñ","amount":3999,"url":"https://example.com/a"}', self::PRODUCT_ID),
+            payload: self::PAYLOAD,
             occurredAt: '2026-01-15 10:20:30',
         );
         $em->persist($activity);
@@ -52,11 +55,8 @@ final class ActivityDetailPageTest extends AdminKernelTestCase
 
         $payload = $page->document()->querySelector('dl div:nth-of-type(3) dd pre');
         self::assertNotNull($payload);
-        // The page shows the JSON text with a value on each line, and with the letters and the slashes of a text as they are.
-        self::assertSame(
-            "{\n    \"aggregateId\": \"".self::PRODUCT_ID."\",\n    \"name\": \"Ratón ñ\",\n    \"amount\": 3999,\n    \"url\": \"https://example.com/a\"\n}",
-            $payload->textContent,
-        );
+        // The page shows the payload as it is, with each line of the text.
+        self::assertSame(self::PAYLOAD, $payload->textContent);
     }
 
     public function testShowsOnlyTheTitleAndTheDetailsInAModal(): void
@@ -79,14 +79,14 @@ final class ActivityDetailPageTest extends AdminKernelTestCase
             ->assertSelectorTextContains('dl div:nth-of-type(3) dd pre', '{}');
     }
 
-    public function testShowsThePayloadOfTheOldJsonColumn(): void
+    public function testDoesNotChangeTheFormatOfAPayload(): void
     {
-        // The JSON type of Doctrine gave the code of a letter and of a slash to the text.
+        // A payload with another format, such as a payload that is older than the format of the recorder.
         $activity = $this->persist(ActivityMother::record(payload: '{"name":"Rat\u00f3n","url":"https:\/\/example.com\/a"}'));
 
         $payload = $this->visit('/activity/'.$activity->id)->document()->querySelector('dl div:nth-of-type(3) dd pre');
         self::assertNotNull($payload);
-        self::assertSame("{\n    \"name\": \"Ratón\",\n    \"url\": \"https://example.com/a\"\n}", $payload->textContent);
+        self::assertSame('{"name":"Rat\u00f3n","url":"https:\/\/example.com\/a"}', $payload->textContent);
     }
 
     public function testShowsAPayloadThatIsNotJsonAsItIs(): void

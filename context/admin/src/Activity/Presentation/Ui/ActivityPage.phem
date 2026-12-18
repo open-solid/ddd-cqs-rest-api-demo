@@ -83,7 +83,8 @@ final class ActivityPage
                         <ComboboxLabel className="text-sm font-normal text-muted-foreground">Event</ComboboxLabel>
                         <ComboboxInputGroup className="mt-1 w-64">
                             <ComboboxInput onChange={{ search }} phem:debounce={{ 250 }} placeholder="All events" autocomplete="off" className="pl-4" />
-                            <ComboboxActions>
+                            {# The clear icon has the distance to the border that the text has on the left. #}
+                            <ComboboxActions className="pr-2">
                                 <ComboboxClear aria-label="Show all events" title="Show all events" />
                             </ComboboxActions>
                         </ComboboxInputGroup>

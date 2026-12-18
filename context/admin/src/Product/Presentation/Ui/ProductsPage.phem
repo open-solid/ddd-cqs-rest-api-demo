@@ -9,7 +9,7 @@ use Phem\Attribute\{Page, State, Url};
 use Phem\{Node, Reply};
 use Phem\Ui\Select;
 
-use function Admin\Shared\Presentation\Ui\{AdminLayout, Button, ButtonLink, PlusIcon, SearchIcon, XIcon};
+use function Admin\Shared\Presentation\Ui\{AdminLayout, Button, ButtonLink, InputClear, PlusIcon, SearchIcon, XIcon};
 use function Phem\Ui\{Input, SelectIcon, SelectItem, SelectItemIndicator, SelectItemText, SelectLabel, SelectList, SelectPopup, SelectTrigger, SelectValue};
 
 /**
@@ -56,6 +56,15 @@ final class ProductsPage
         $this->page = max(1, $page);
     }
 
+    /**
+     * A click on the clear button of the search: the list has the products of each name again.
+     */
+    public function clearSearch(): void
+    {
+        $this->query = '';
+        $this->page = 1;
+    }
+
     public function clear(): void
     {
         $this->query = '';
@@ -100,12 +109,14 @@ final class ProductsPage
                         Search
                         <span className="relative block">
                             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-                            <Input type="search" phem:bind={{ query }} onInput={{ firstPage }} phem:debounce={{ 250 }} placeholder="Product name" autocomplete="off" className="w-64 pl-9" />
+                            {# InputClear replaces the clear button of the browser, which has another look in each browser. #}
+                            <Input type="search" phem:bind={{ query }} onInput={{ firstPage }} phem:debounce={{ 250 }} placeholder="Product name" autocomplete="off" className="peer w-64 pr-10 pl-9 [&::-webkit-search-cancel-button]:appearance-none" />
+                            <InputClear onClick={{ clearSearch }} aria-label="Clear the search" title="Clear the search" />
                         </span>
                     </label>
                     <Select id="currency" phem:bind={{ currency }} onChange={{ firstPage }} sideOffset={{ 4 }}>
                         <SelectLabel className="font-normal text-muted-foreground">Currency</SelectLabel>
-                        <SelectTrigger className="pl-4">
+                        <SelectTrigger className="pr-2.5 pl-4">
                             <SelectValue placeholder="All" />
                             <SelectIcon />
                         </SelectTrigger>
