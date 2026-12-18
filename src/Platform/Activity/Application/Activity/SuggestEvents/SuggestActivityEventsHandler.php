@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Platform\Activity\Application\Activity\ListEvents;
+namespace App\Platform\Activity\Application\Activity\SuggestEvents;
 
 use App\Platform\Activity\Domain\Repository\ActivityRepository;
 use OpenSolid\Core\Application\Query\Handler\Attribute\AsQueryHandler;
 
 #[AsQueryHandler]
-final readonly class ListActivityEventsHandler
+final readonly class SuggestActivityEventsHandler
 {
     public function __construct(
         private ActivityRepository $activities,
@@ -16,8 +16,8 @@ final readonly class ListActivityEventsHandler
     /**
      * @return list<string>
      */
-    public function __invoke(ListActivityEvents $query): array
+    public function __invoke(SuggestActivityEvents $query): array
     {
-        return $this->activities->events();
+        return $this->activities->events($query->text, $query->limit);
     }
 }

@@ -21,9 +21,12 @@ interface ActivityRepository
     public function search(Criteria $criteria): Collection;
 
     /**
-     * The names of the events of the log, one time each, in the order of the alphabet.
+     * The names of the events of the log that have the text in their name, one time each, in the
+     * order of the alphabet. The case of the letters makes no difference.
+     *
+     * @param int $limit the largest number of names
      *
      * @return list<string>
      */
-    public function events(): array;
+    public function events(string $text, int $limit): array;
 }

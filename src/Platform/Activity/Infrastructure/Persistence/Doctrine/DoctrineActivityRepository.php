@@ -35,14 +35,20 @@ final readonly class DoctrineActivityRepository implements ActivityRepository
         return LazyCriteriaCollection::for($this->em, Activity::class, $criteria);
     }
 
-    public function events(): array
+    public function events(string $text, int $limit): array
     {
+        // The text is not a pattern: the `!` removes the function of its `%`, its `_` and its `!`.
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], strtolower($text)).'%';
+
         /** @var list<string> $events */
         $events = $this->em->createQueryBuilder()
             ->select('a.event')
             ->distinct()
             ->from(Activity::class, 'a')
+            ->where("LOWER(a.event) LIKE :pattern ESCAPE '!'")
+            ->setParameter('pattern', $pattern)
             ->orderBy('a.event')
+            ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
 

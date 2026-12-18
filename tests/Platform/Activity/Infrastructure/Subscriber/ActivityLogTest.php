@@ -3,7 +3,7 @@
 namespace App\Tests\Platform\Activity\Infrastructure\Subscriber;
 
 use Admin\Tests\AdminKernelTestCase;
-use App\Platform\Activity\Application\Activity\ListEvents\ListActivityEvents;
+use App\Platform\Activity\Application\Activity\SuggestEvents\SuggestActivityEvents;
 use App\Platform\Activity\Application\Activity\Search\SearchActivities;
 use App\Platform\Activity\Domain\Model\Activity;
 use App\Shared\Core\Domain\Model\CurrencyCode;
@@ -107,13 +107,14 @@ final class ActivityLogTest extends AdminKernelTestCase
 
     public function testGivesTheEventsOfTheLog(): void
     {
-        self::assertSame([], $this->queryBus->ask(new ListActivityEvents()));
+        self::assertSame([], $this->queryBus->ask(new SuggestActivityEvents('Product')));
 
         $id = $this->createProduct();
         $this->createProduct();
         $this->commandBus->execute(new DeleteProduct($id));
 
-        self::assertSame(['ProductCreated', 'ProductDeleted'], $this->queryBus->ask(new ListActivityEvents()));
+        self::assertSame(['ProductCreated', 'ProductDeleted'], $this->queryBus->ask(new SuggestActivityEvents('Product')));
+        self::assertSame(['ProductDeleted'], $this->queryBus->ask(new SuggestActivityEvents('deleted')));
     }
 
     private function createProduct(): ProductId

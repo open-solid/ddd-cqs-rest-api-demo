@@ -34,7 +34,7 @@ final class ActivityFeed
     /** The number of activities that the feed loads at a time. */
     public const int BATCH = 20;
 
-    /** The name of the event of the activities, or '' for all events. The page checks it. */
+    /** The name of the event of the activities, or '' for all events. It comes from the user. */
     #[Prop] public string $event = '';
 
     /**

@@ -3,6 +3,7 @@
 namespace Admin\Tests\Activity\Presentation\Ui;
 
 use Admin\Tests\AdminKernelTestCase;
+use App\Platform\Activity\Application\Activity\SuggestEvents\SuggestActivityEvents;
 use App\Platform\Activity\Domain\Model\Activity;
 use App\Tests\Platform\Activity\Domain\Model\ActivityMother;
 use Doctrine\ORM\EntityManagerInterface;
@@ -252,12 +253,13 @@ final class ActivityPageTest extends AdminKernelTestCase
             ->assertSee('46 activities');
     }
 
-    public function testIgnoresAnEventOfTheUrlThatTheLogDoesNotHave(): void
+    public function testShowsNoActivityForAnEventOfTheUrlThatTheLogDoesNotHave(): void
     {
         $this->visit('/activity?event=OrderPlaced')
-            ->assertSelectorExists(self::FILTER.'[value=""]')
-            ->assertSelectorCount(20, self::ROWS)
-            ->assertSee('50 activities');
+            ->assertSelectorExists(self::FILTER.'[value="OrderPlaced"]')
+            ->assertSelectorCount(0, self::ROWS)
+            ->assertSee('No activity found')
+            ->assertSee('The log has no activity of this event.');
     }
 
     public function testShowsAnEmptyLog(): void
@@ -272,13 +274,35 @@ final class ActivityPageTest extends AdminKernelTestCase
             ->assertSelectorNotExists(self::MORE);
     }
 
-    public function testSuggestsTheEventsOfTheLog(): void
+    public function testSuggestsNoEventBeforeTheUserTypesAText(): void
+    {
+        $this->visit('/activity')->assertSelectorCount(0, self::SUGGESTIONS);
+        // The event of the URL is in the input, and the page does not load the events for it.
+        $this->visit('/activity?event=ProductRenamed')->assertSelectorCount(0, self::SUGGESTIONS);
+    }
+
+    public function testSuggestsTheEventsOfTheLogInTheOrderOfTheAlphabet(): void
     {
         $this->visit('/activity')
+            ->change(self::FILTER, 'product')
             ->assertSelectorCount(3, self::SUGGESTIONS)
             ->assertSelectorTextContains(self::SUGGESTIONS.':nth-child(1)', 'ProductCreated')
             ->assertSelectorTextContains(self::SUGGESTIONS.':nth-child(2)', 'ProductPriceChanged')
             ->assertSelectorTextContains(self::SUGGESTIONS.':nth-child(3)', 'ProductRenamed');
+    }
+
+    public function testSuggestsNoMoreEventsThanTheLimitOfTheQuery(): void
+    {
+        foreach (range(1, SuggestActivityEvents::LIMIT + 2) as $number) {
+            $this->em->persist(ActivityMother::record(event: sprintf('OrderStep%02dDone', $number)));
+        }
+
+        $this->em->flush();
+
+        $this->visit('/activity')
+            ->change(self::FILTER, 'order')
+            ->assertSelectorCount(SuggestActivityEvents::LIMIT, self::SUGGESTIONS)
+            ->assertSelectorTextContains(self::SUGGESTIONS.':nth-child(1)', 'OrderStep01Done');
     }
 
     public function testSuggestsTheEventsWithTheTextInTheirName(): void
@@ -297,7 +321,7 @@ final class ActivityPageTest extends AdminKernelTestCase
         $this->visit('/activity')
             ->change(self::FILTER, 'Order')
             ->assertSelectorCount(0, self::SUGGESTIONS)
-            ->assertSee('No events found.');
+            ->assertSelectorTextContains('[data-phem-combobox-status="empty"]', 'No events found.');
     }
 
     public function testASuggestionSetsTheFilterToItsEvent(): void
@@ -316,6 +340,7 @@ final class ActivityPageTest extends AdminKernelTestCase
             ->assertSelectorCount(3, self::ROWS)
             ->change(self::FILTER, '')
             ->assertQuery('event', null)
+            ->assertSelectorCount(0, self::SUGGESTIONS)
             ->assertSelectorCount(20, self::ROWS)
             ->assertSee('50 activities');
     }

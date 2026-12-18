@@ -96,11 +96,48 @@ final class DoctrineActivityRepositoryTest extends AdminKernelTestCase
         $this->activities->add(ActivityMother::record(event: 'OrderPlaced'));
         $this->em->flush();
 
-        self::assertSame(['OrderPlaced', 'ProductCreated', 'ProductRenamed'], $this->activities->events());
+        self::assertSame(['OrderPlaced', 'ProductCreated', 'ProductRenamed'], $this->activities->events('', 10));
+    }
+
+    public function testGivesTheEventsWithTheTextInTheirName(): void
+    {
+        $this->activities->add(ActivityMother::record(event: 'ProductRenamed'));
+        $this->activities->add(ActivityMother::record(event: 'ProductCreated'));
+        $this->activities->add(ActivityMother::record(event: 'OrderPlaced'));
+        $this->em->flush();
+
+        self::assertSame(['ProductCreated', 'ProductRenamed'], $this->activities->events('Product', 10));
+        // The case of the letters makes no difference.
+        self::assertSame(['ProductRenamed'], $this->activities->events('RENAMED', 10));
+        self::assertSame([], $this->activities->events('Customer', 10));
+    }
+
+    public function testTheTextOfTheEventsIsNotAPattern(): void
+    {
+        $this->activities->add(ActivityMother::record(event: 'ProductRenamed'));
+        $this->activities->add(ActivityMother::record(event: 'Product_Renamed'));
+        $this->activities->add(ActivityMother::record(event: 'Sale50%Started'));
+        $this->activities->add(ActivityMother::record(event: 'Stock!Low'));
+        $this->em->flush();
+
+        self::assertSame(['Product_Renamed'], $this->activities->events('t_R', 10));
+        self::assertSame(['Sale50%Started'], $this->activities->events('%', 10));
+        self::assertSame(['Stock!Low'], $this->activities->events('!', 10));
+    }
+
+    public function testGivesNoMoreEventsThanTheLimit(): void
+    {
+        $this->activities->add(ActivityMother::record(event: 'ProductRenamed'));
+        $this->activities->add(ActivityMother::record(event: 'ProductCreated'));
+        $this->activities->add(ActivityMother::record(event: 'ProductCreated'));
+        $this->activities->add(ActivityMother::record(event: 'ProductDeleted'));
+        $this->em->flush();
+
+        self::assertSame(['ProductCreated', 'ProductDeleted'], $this->activities->events('Product', 2));
     }
 
     public function testGivesNoEventForAnEmptyTable(): void
     {
-        self::assertSame([], $this->activities->events());
+        self::assertSame([], $this->activities->events('', 10));
     }
 }

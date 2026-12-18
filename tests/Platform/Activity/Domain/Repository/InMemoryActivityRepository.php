@@ -42,12 +42,13 @@ final class InMemoryActivityRepository implements ActivityRepository
         return new InMemoryCollection(array_values($matches->toArray()));
     }
 
-    public function events(): array
+    public function events(string $text, int $limit): array
     {
         $events = array_unique(array_map(static fn (Activity $activity): string => $activity->event, array_values($this->activities)));
+        $events = array_filter($events, static fn (string $event): bool => str_contains(strtolower($event), strtolower($text)));
         sort($events);
 
-        return $events;
+        return \array_slice($events, 0, $limit);
     }
 
     /**

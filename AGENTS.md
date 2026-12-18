@@ -456,10 +456,14 @@ docker compose -f etc/docker/compose.yaml exec admin vendor/bin/phemc components
   enum, and use the default sort for a text that is not valid. Give the sort
   that the list has to the `Table`, and not the text of the URL.
 - Use the `Autocomplete` of Phem UI for a filter with suggestions of the
-  server, such as the event filter of `ActivityPage`. Keep the text in a state
-  in the `onChange` handler of its input, filter the suggestions in the
-  render, and set the filter in the `onClick` handler of an item. An empty
-  text removes the filter.
+  server, such as the event filter of `ActivityPage`. The page loads no
+  suggestion at the start. The `onChange` handler of the input asks a query
+  for the suggestions of the text, such as `SuggestActivityEvents`, and keeps
+  them in a state. The query has a limit, so it does not load all the values.
+  The `onClick` handler of an item sets the filter. An empty text removes the
+  filter and the suggestions.
+- A filter with suggestions does not check its value of the URL against a
+  list. A value that the data does not have gives an empty list.
 - Use a Phem feed (`Phem\Feed`) for a list that loads more items on demand,
   such as `ActivityFeed`. The items of a feed are Doctrine entities. An
   element with `onVisible` at the end of the list loads the next items, and
