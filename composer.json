@@ -11,7 +11,7 @@
         "doctrine/orm": "^3.8",
         "open-solid/core": "*",
         "open-solid/open-api-bundle": "^0.5.0",
-        "phem/phem": "^0.28.0",
+        "phem/phem": "^0.29.0",
         "symfony/asset": "8.2.*",
         "symfony/asset-mapper": "8.2.*",
         "symfony/console": "8.2.*",
@@ -29,7 +29,6 @@
     },
     "require-dev": {
         "dama/doctrine-test-bundle": "^8.8",
-        "open-solid/archon-bundle": "^0.2.0",
         "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^13.5"
     },

@@ -11,7 +11,7 @@ x-frankenphp-config: &frankenphp-config |
   worker {
       file ./public/index.php
       watch ./config/**/*.yaml
-      watch ./config/{archon,bundles}.php
+      watch ./config/bundles.php
       watch ./context/**/*.{php,yaml}
       watch ./src/**/*.{php,xml,yaml}
       watch ./var/phem
@@ -39,7 +39,7 @@ services:
 
   # The admin context: the backoffice with Phem (https://admin.store.localhost or http://localhost:8080).
   admin:
-    image: app-php
+    image: store-php
     build:
       context: .
     volumes:
@@ -56,7 +56,7 @@ services:
 
   # The api context (https://api.store.localhost or http://localhost:8081).
   api:
-    image: app-php
+    image: store-php
     build:
       context: .
     volumes:
@@ -73,7 +73,7 @@ services:
   # transport and runs their subscribers. The subscribers are in src/, which all contexts share,
   # so the worker runs in one context. It keeps its code in memory: "make worker" starts it again.
   messenger:
-    image: app-php
+    image: store-php
     build:
       context: .
     volumes:

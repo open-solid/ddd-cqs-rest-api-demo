@@ -94,27 +94,20 @@ src/<Context>/<Module>/
   an extension comes from its class name. When two modules have the same name,
   add the context to the class name, such as `BackofficeProductExtension` for a
   `Backoffice/Product` module.
-- `config/archon.php` declares the layers and the rules between them. Archon
-  checks the services of the container when it compiles. A new module needs
-  no change there: Archon finds its layers by their names.
-- The `Domain`, `Application` and `Infrastructure` layers are isolated. A layer
-  of a module uses the layers of its own module and the `Domain` layer of the
-  shared core only. Add the full namespace of a layer of another module to
-  `canUse()` when a module needs that layer.
-- Archon checks the concrete service behind an alias. A handler gets the
-  Doctrine repository behind a repository interface, so the `Application`
-  layer can use the `Infrastructure` layer of its module there. Type the
-  parameter of a handler with the interface of the `Domain` layer.
+- The `Domain`, `Application` and `Infrastructure` layers of a module are
+  isolated. A layer of a module uses the layers of its own module and the
+  `Domain` layer of the shared core only. No tool checks the rules between
+  the layers, so check them in each change.
+- A handler declares a repository interface of the `Domain` layer, and the
+  container injects the Doctrine repository. Type the parameter of a handler
+  with the interface of the `Domain` layer, and not with the Doctrine class.
 - The `Presentation` layer is the code of the contexts:
   `Admin\<Module>\Presentation` and `Api\Presentation`. It can use the
-  `Application` and `Domain` layers of all the modules, so a new module and a
-  new context need no change there. It cannot use the `Infrastructure` layer.
-- Put each service of a context in a `Presentation` namespace. Archon rejects
-  a service of `Admin\` or `Api\` that is in no layer.
-- The `OpenSolid` layer holds the buses. The `Presentation` layer and the
-  `Infrastructure` layer can use it.
-- `make console c="debug:architecture"` shows the layers and their
-  dependencies.
+  `Application` and `Domain` layers of all the modules. It cannot use the
+  `Infrastructure` layer.
+- Put each service of a context in a `Presentation` namespace.
+- The buses are in `OpenSolid\Core`. The `Presentation` layer and the
+  `Infrastructure` layer can use them.
 - The `ModuleExtension` registers the Doctrine mapping of the module. Do not
   add the mapping to `config/packages/doctrine.yaml`.
 - The Domain layer does not depend on the Application layer or on the
@@ -271,8 +264,8 @@ src/<Context>/<Module>/
   one activity, at `/activity/{id}`. A link of the log opens it in a modal.
 - The module uses the base class of the events, and no class of another
   module. No module uses the activity log: the layers of the modules are
-  isolated in `config/archon.php`. The tests of the module use the events and
-  the commands of the products as examples.
+  isolated. The tests of the module use the events and the commands of the
+  products as examples.
 
 ## Commands and queries
 
@@ -539,7 +532,7 @@ src/<Context>/<Module>/
   data of one request in a property of a service.
 - A FrankenPHP worker starts again when a watched file changes, so a request
   uses the new code. The `watch` lines of the config name these files: the YAML
-  files, `archon.php` and `bundles.php` of `config/`, the PHP and YAML files of
+  files and `bundles.php` of `config/`, the PHP and YAML files of
   `context/`, the PHP, XML and YAML files of `src/`, the compiled `.phem` files
   of `var/phem`, and the PHP files of `vendor/composer`, which Composer writes
   after it installs the packages. Add a `watch` line for a new directory or a
