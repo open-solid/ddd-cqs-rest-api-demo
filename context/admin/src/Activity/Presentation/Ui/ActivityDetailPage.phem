@@ -33,10 +33,16 @@ final class ActivityDetailPage
 
     public function render(): Node
     {
-        $event = $this->activity->event;
-        $occurredAt = $this->activity->occurredAt;
-        // The payload as JSON, with a value on each line and with the letters of a text as they are.
-        $payload = json_encode($this->activity->payload, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
+        // The payload is a JSON text. The page shows it with a value on each line and with the
+        // letters of a text as they are. A payload that is not JSON shows as it is.
+        try {
+            $payload = json_encode(
+                json_decode($this->activity->payload, flags: \JSON_THROW_ON_ERROR),
+                \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR,
+            );
+        } catch (\JsonException) {
+            $payload = $this->activity->payload;
+        }
 
         return (
             <AdminLayout title="Activity" active="activity" modal={{ modal }}>
@@ -51,11 +57,11 @@ final class ActivityDetailPage
                 <dl className="grid gap-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-3 rounded-popup bg-background p-5">
                         <dt className="text-sm text-muted-foreground">Occurred On</dt>
-                        <dd className="tabular-nums">{{ occurredAt|date('Y-m-d H:i:s') }}</dd>
+                        <dd className="tabular-nums">{{ activity.occurredAt|date('Y-m-d H:i:s') }}</dd>
                     </div>
                     <div className="flex flex-col gap-3 rounded-popup bg-background p-5">
                         <dt className="text-sm text-muted-foreground">Event</dt>
-                        <dd className="text-primary">{{ event }}</dd>
+                        <dd className="text-primary">{{ activity.event }}</dd>
                     </div>
                     <div className="flex min-w-0 flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
                         <dt className="text-sm text-muted-foreground">Payload</dt>

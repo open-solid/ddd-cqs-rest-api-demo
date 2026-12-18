@@ -14,7 +14,7 @@
             </options>
         </id>
         <field name="event" length="255"/>
-        <field name="payload" type="json"/>
+        <field name="payload" type="text"/>
         <field name="occurredAt" type="datetime_immutable"/>
     </entity>
 </doctrine-mapping>

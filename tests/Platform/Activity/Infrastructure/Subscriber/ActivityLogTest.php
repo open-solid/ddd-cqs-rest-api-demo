@@ -62,8 +62,9 @@ final class ActivityLogTest extends AdminKernelTestCase
             self::assertGreaterThanOrEqual($before, $activity->occurredAt);
             self::assertLessThanOrEqual($after, $activity->occurredAt);
             // The payload has all the data of the event, with its id and its time.
-            self::assertSame($activity->id, $activity->payload['id']);
-            $occurredOn = $activity->payload['occurredOn'];
+            $data = self::data($activity);
+            self::assertSame($activity->id, $data['id']);
+            $occurredOn = $data['occurredOn'];
             self::assertIsString($occurredOn);
             self::assertSame($activity->occurredAt->format('Y-m-d H:i:s'), new \DateTimeImmutable($occurredOn)->format('Y-m-d H:i:s'));
         }
@@ -98,9 +99,9 @@ final class ActivityLogTest extends AdminKernelTestCase
         $created = iterator_to_array($this->queryBus->ask(new SearchActivities(event: 'ProductCreated')), false);
         $deleted = iterator_to_array($this->queryBus->ask(new SearchActivities(event: 'ProductDeleted')), false);
 
-        self::assertSame([$second->value, $first->value], array_column(array_map(static fn (Activity $activity): array => $activity->payload, $created), 'aggregateId'));
+        self::assertSame([$second->value, $first->value], array_column(array_map(self::data(...), $created), 'aggregateId'));
         self::assertCount(1, $deleted);
-        self::assertSame($second->value, $deleted[0]->payload['aggregateId']);
+        self::assertSame($second->value, self::data($deleted[0])['aggregateId']);
         self::assertSame(3, $this->queryBus->ask(new SearchActivities())->getTotalItems());
     }
 
@@ -129,13 +130,26 @@ final class ActivityLogTest extends AdminKernelTestCase
     }
 
     /**
-     * The payload of an activity without the id and the time of its event, which each test run changes.
+     * The data of the payload of an activity, which is a JSON text.
      *
-     * @return array<string, mixed>
+     * @return array<mixed>
+     */
+    private static function data(Activity $activity): array
+    {
+        $data = json_decode($activity->payload, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+
+        return $data;
+    }
+
+    /**
+     * The data of an activity without the id and the time of its event, which each test run changes.
+     *
+     * @return array<mixed>
      */
     private static function values(Activity $activity): array
     {
-        return array_diff_key($activity->payload, ['id' => true, 'occurredOn' => true]);
+        return array_diff_key(self::data($activity), ['id' => true, 'occurredOn' => true]);
     }
 
     /**

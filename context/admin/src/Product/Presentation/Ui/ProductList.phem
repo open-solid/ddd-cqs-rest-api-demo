@@ -74,23 +74,20 @@ final class ProductList
 
     public function render(): Node
     {
-        $total = $this->products->getTotalItems();
         $count = \count($this->products);
         $current = $this->products->getCurrentPage();
-        $last = $this->products->getLastPage();
         $to = $this->first + $count - 1;
         // The heads show the sort that the products have, and not the text of the URL.
         $sorted = (string) $this->sorting;
-        $fromList = ProductForm::FROM_LIST;
         // The delete of the only product of a page after the first leaves a page with no products.
         $emptiesPage = 1 === $count && $current > 1;
 
         if (0 === $count) {
             return (
                 <section aria-label="Products" className="rounded-popup bg-background px-6 py-12 text-center">
-                    {% if total > 0 %}
+                    {% if products.totalItems > 0 %}
                         <p className="font-medium">Page {{ current }} has no products</p>
-                        <p className="mt-1 text-sm text-muted-foreground">The list has {{ last }} {{ last == 1 ? 'page' : 'pages' }}.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">The list has {{ products.lastPage }} {{ products.lastPage == 1 ? 'page' : 'pages' }}.</p>
                         <div className="mt-4 flex justify-center">
                             <Button onClick={{ onPage(1) }} className="bg-card">Go to the first page</Button>
                         </div>
@@ -128,7 +125,7 @@ final class ProductList
                                     <TableCell className="px-5 text-muted-foreground">{{ product.createdAt|date('Y-m-d') }}</TableCell>
                                     <TableCell className="px-3">
                                         <div className="flex justify-end gap-1">
-                                            <ButtonLink href={{ path(EditProductPage, {id: product.id, from: fromList}) }} modal aria-label="Edit {{ product.name }}" title="Edit" variant="ghost" size="icon">
+                                            <ButtonLink href={{ path(EditProductPage, {id: product.id, from: ProductForm.FROM_LIST}) }} modal aria-label="Edit {{ product.name }}" title="Edit" variant="ghost" size="icon">
                                                 <PencilIcon className="size-4" />
                                             </ButtonLink>
                                             <ConfirmButton onClick={{ onDelete(product.id, emptiesPage) }} message="Delete the product “{{ product.name }}”?" accept="Delete" aria-label="Delete {{ product.name }}" title="Delete" variant="ghost" size="icon" danger>
@@ -142,13 +139,13 @@ final class ProductList
                     </Table>
                 </div>
                 <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3">
-                    <p role="status" className="text-sm text-muted-foreground">{{ first }}–{{ to }} of {{ total }} {{ total == 1 ? 'product' : 'products' }}</p>
+                    <p role="status" className="text-sm text-muted-foreground">{{ first }}–{{ to }} of {{ products.totalItems }} {{ products.totalItems == 1 ? 'product' : 'products' }}</p>
                     <div className="flex items-center gap-3">
                         <Button onClick={{ onPage(current - 1) }} disabled={{ current <= 1 }} aria-label="Previous page" title="Previous page" size="icon">
                             <ChevronLeftIcon className="size-4" />
                         </Button>
-                        <span className="text-sm">Page {{ current }} of {{ last }}</span>
-                        <Button onClick={{ onPage(current + 1) }} disabled={{ current >= last }} aria-label="Next page" title="Next page" size="icon">
+                        <span className="text-sm">Page {{ current }} of {{ products.lastPage }}</span>
+                        <Button onClick={{ onPage(current + 1) }} disabled={{ current >= products.lastPage }} aria-label="Next page" title="Next page" size="icon">
                             <ChevronRightIcon className="size-4" />
                         </Button>
                     </div>

@@ -51,9 +51,7 @@ final class DashboardPage
 
     public function render(): Node
     {
-        $total = $this->total;
-        $fromDashboard = ProductForm::FROM_DASHBOARD;
-        $other = $total - array_sum($this->currencies);
+        $other = $this->total - array_sum($this->currencies);
         $counts = $other > 0 ? [...$this->currencies, self::OTHER => $other] : $this->currencies;
         // The largest share first. The currencies with the same count keep their order.
         arsort($counts);
@@ -63,7 +61,7 @@ final class DashboardPage
             $rows[] = [
                 'name' => $name,
                 'count' => $count,
-                'share' => $total > 0 ? (int) round(100 * $count / $total) : 0,
+                'share' => $this->total > 0 ? (int) round(100 * $count / $this->total) : 0,
                 // The product list has no filter for the other currencies.
                 'filter' => self::OTHER !== $name,
             ];
@@ -75,7 +73,7 @@ final class DashboardPage
         return (
             <AdminLayout title="Dashboard" active="dashboard" cards>
                 <AdminLayout.actions>
-                    <ButtonLink href={{ path(NewProductPage, {from: fromDashboard}) }} modal variant="primary">
+                    <ButtonLink href={{ path(NewProductPage, {from: ProductForm.FROM_DASHBOARD}) }} modal variant="primary">
                         <PlusIcon className="size-4" />
                         New product
                     </ButtonLink>

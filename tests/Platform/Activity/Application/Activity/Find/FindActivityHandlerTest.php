@@ -13,7 +13,7 @@ final class FindActivityHandlerTest extends TestCase
 {
     public function testReturnsTheActivityOfTheId(): void
     {
-        $activity = ActivityMother::record(event: 'ProductRenamed', payload: ['name' => 'Mouse']);
+        $activity = ActivityMother::record(event: 'ProductRenamed', payload: '{"name":"Mouse"}');
         $handler = new FindActivityHandler(new InMemoryActivityRepository(ActivityMother::record(), $activity));
 
         self::assertSame($activity, $handler(new FindActivity($activity->id)));

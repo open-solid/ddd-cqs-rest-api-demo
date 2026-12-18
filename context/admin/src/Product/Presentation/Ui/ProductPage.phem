@@ -38,19 +38,14 @@ final class ProductPage
 
     public function render(): Node
     {
-        $name = $this->product->name->value;
-        $amount = $this->product->price->amount;
-        $currency = $this->product->price->currency->value;
-        $createdAt = $this->product->createdAt;
-
         return (
-            <AdminLayout title={{ name }} active="products">
+            <AdminLayout title={{ product.name.value }} active="products">
                 <AdminLayout.actions>
                     <ButtonLink href={{ path(EditProductPage, {id: id}) }} modal>
                         <PencilIcon className="size-4" />
                         Edit
                     </ButtonLink>
-                    <ConfirmButton onClick={{ delete }} message="Delete the product “{{ name }}”?" accept="Delete" danger>
+                    <ConfirmButton onClick={{ delete }} message="Delete the product “{{ product.name.value }}”?" accept="Delete" danger>
                         <TrashIcon className="size-4" />
                         Delete
                     </ConfirmButton>
@@ -64,21 +59,21 @@ final class ProductPage
                 <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="flex flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
                         <dt className="text-sm text-muted-foreground">Name</dt>
-                        <dd className="text-lg">{{ name }}</dd>
+                        <dd className="text-lg">{{ product.name.value }}</dd>
                     </div>
                     <div className="flex flex-col gap-3 rounded-popup bg-background p-5">
                         <dt className="text-sm text-muted-foreground">Price</dt>
-                        <dd className="text-2xl tabular-nums">{{ (amount / 100)|number_format(2) }}</dd>
+                        <dd className="text-2xl tabular-nums">{{ (product.price.amount / 100)|number_format(2) }}</dd>
                     </div>
                     <div className="flex flex-col gap-3 rounded-popup bg-background p-5">
                         <dt className="text-sm text-muted-foreground">Currency</dt>
                         <dd className="flex">
-                            <span className="rounded-full bg-card px-3 py-1 text-sm text-primary">{{ currency }}</span>
+                            <span className="rounded-full bg-card px-3 py-1 text-sm text-primary">{{ product.price.currency.value }}</span>
                         </dd>
                     </div>
                     <div className="flex flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
                         <dt className="text-sm text-muted-foreground">Created</dt>
-                        <dd>{{ createdAt|date('Y-m-d H:i') }}</dd>
+                        <dd>{{ product.createdAt|date('Y-m-d H:i') }}</dd>
                     </div>
                     <div className="flex flex-col gap-3 rounded-popup bg-background p-5 sm:col-span-2">
                         <dt className="text-sm text-muted-foreground">Id</dt>

@@ -6,14 +6,16 @@ use Phem\Attribute\Component;
 use Phem\{Head, Html, Node, Root};
 
 /**
- * The HTML document of each admin page. Its background is the canvas, a light field of colors
- * with waves and lines (`surface-canvas`): a page puts its content in cards (`bg-card`).
+ * The HTML document of each admin page. Its background is the canvas, a field of small dark
+ * tiles (`surface-canvas`): a page puts its content in cards (`bg-card`). Each surface of the
+ * page is dark, so the document has the dark color scheme: the controls and the scrollbars of
+ * the browser are dark too.
  */
 #[Component]
 function Document(string $title, Html $children): Node
 {
     return (
-        <html lang="en">
+        <html lang="en" className="scheme-only-dark">
             <head>
                 <meta charset="utf-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1" />

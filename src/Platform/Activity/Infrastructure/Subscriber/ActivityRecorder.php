@@ -28,14 +28,17 @@ final readonly class ActivityRecorder
     public function __invoke(DomainEvent $event): void
     {
         // The payload has all the data of the event: each public property, with its name.
-        $payload = [];
+        $data = [];
 
         foreach (get_object_vars($event) as $name => $value) {
             if (\is_string($name)) {
                 // A time is a text in the JSON of the payload, with its milliseconds and its time zone.
-                $payload[$name] = $value instanceof \DateTimeInterface ? $value->format(\DateTimeInterface::RFC3339_EXTENDED) : $value;
+                $data[$name] = $value instanceof \DateTimeInterface ? $value->format(\DateTimeInterface::RFC3339_EXTENDED) : $value;
             }
         }
+
+        // The payload is a JSON text, with the letters and the slashes of a text as they are.
+        $payload = json_encode($data, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR);
 
         $this->commandBus->execute(new RecordActivity(
             $event->id,

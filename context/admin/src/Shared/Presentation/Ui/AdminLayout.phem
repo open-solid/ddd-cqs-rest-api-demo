@@ -2,6 +2,9 @@
 
 namespace Admin\Shared\Presentation\Ui;
 
+use Admin\Activity\Presentation\Ui\ActivityPage;
+use Admin\Dashboard\Presentation\Ui\DashboardPage;
+use Admin\Product\Presentation\Ui\ProductsPage;
 use Phem\Attribute\Component;
 use Phem\{Head, Html, Node};
 use Phem\Ui\ToastViewport;
@@ -37,9 +40,9 @@ function AdminLayout(string $title, string $active, Html $children, ?Html $actio
     }
 
     $items = [
-        'dashboard' => ['label' => 'Dashboard', 'href' => '/', 'icon' => <DashboardIcon />],
-        'products' => ['label' => 'Products', 'href' => '/products', 'icon' => <BoxIcon />],
-        'activity' => ['label' => 'Activity', 'href' => '/activity', 'icon' => <ClockIcon />],
+        'dashboard' => ['label' => 'Dashboard', 'page' => DashboardPage::class, 'icon' => <DashboardIcon />],
+        'products' => ['label' => 'Products', 'page' => ProductsPage::class, 'icon' => <BoxIcon />],
+        'activity' => ['label' => 'Activity', 'page' => ActivityPage::class, 'icon' => <ClockIcon />],
     ];
 
     $heading = (
@@ -63,7 +66,7 @@ function AdminLayout(string $title, string $active, Html $children, ?Html $actio
                     The menu stays in view while the page scrolls: it has the height of the window,
                     without the padding of the page. A menu that is too long scrolls in its card.
                 #}
-                <aside className="flex shrink-0 flex-col gap-4 rounded-card bg-card p-4 text-card-foreground shadow-card scheme-only-dark md:sticky md:top-6 md:h-[calc(100dvh-3rem)] md:w-60 md:gap-6 md:self-start md:overflow-y-auto md:p-5">
+                <aside className="flex shrink-0 flex-col gap-4 rounded-card bg-card p-4 text-card-foreground shadow-card md:sticky md:top-6 md:h-[calc(100dvh-3rem)] md:w-60 md:gap-6 md:self-start md:overflow-y-auto md:p-5">
                     <p className="flex items-center gap-2 px-2 pt-1 text-xl font-medium">
                         <StarIcon className="text-primary" />
                         Admin
@@ -73,7 +76,7 @@ function AdminLayout(string $title, string $active, Html $children, ?Html $actio
                             {% for key, item in items %}
                                 <li key={{ key }}>
                                     <a
-                                        href={{ item.href }}
+                                        href={{ path(item.page) }}
                                         aria-current={{ key == active ? 'page' : null }}
                                         className="flex h-control items-center gap-3 rounded-control px-3 text-sm text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring aria-[current=page]:bg-background aria-[current=page]:text-primary"
                                     >
@@ -91,7 +94,7 @@ function AdminLayout(string $title, string $active, Html $children, ?Html $actio
                         {{ children }}
                     </main>
                 {% else %}
-                    <main className="flex min-w-0 flex-1 flex-col gap-6 rounded-card bg-card p-6 text-card-foreground shadow-card scheme-only-dark md:p-8 {{ fill ? 'md:h-[calc(100dvh-3rem)]' : '' }}">
+                    <main className="flex min-w-0 flex-1 flex-col gap-6 rounded-card bg-card p-6 text-card-foreground shadow-card md:p-8 {{ fill ? 'md:h-[calc(100dvh-3rem)]' : '' }}">
                         <div className="flex flex-wrap items-center justify-between gap-3">{{ heading }}</div>
                         {{ children }}
                     </main>

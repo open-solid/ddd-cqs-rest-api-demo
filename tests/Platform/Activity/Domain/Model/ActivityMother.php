@@ -11,12 +11,12 @@ use Symfony\Component\Uid\Uuid;
 final class ActivityMother
 {
     /**
-     * @param array<string, mixed> $payload
+     * @param string $payload the data of the domain event, as a JSON text
      */
     public static function record(
         ?string $id = null,
         string $event = 'ProductCreated',
-        array $payload = [],
+        string $payload = '{}',
         string $occurredAt = '2026-01-15 10:00:00',
     ): Activity {
         return new Activity(

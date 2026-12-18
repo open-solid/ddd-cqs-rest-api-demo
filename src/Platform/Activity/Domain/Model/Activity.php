@@ -11,15 +11,15 @@ namespace App\Platform\Activity\Domain\Model;
 class Activity
 {
     /**
-     * @param string               $id         the id of the domain event
-     * @param string               $event      the name of the domain event, such as "ProductRenamed"
-     * @param array<string, mixed> $payload    all the data of the domain event, which the database keeps as JSON
-     * @param \DateTimeImmutable   $occurredAt the time of the domain event
+     * @param string             $id         the id of the domain event
+     * @param string             $event      the name of the domain event, such as "ProductRenamed"
+     * @param string             $payload    all the data of the domain event, as a JSON text
+     * @param \DateTimeImmutable $occurredAt the time of the domain event
      */
     public function __construct(
         public private(set) string $id,
         public private(set) string $event,
-        public private(set) array $payload,
+        public private(set) string $payload,
         public private(set) \DateTimeImmutable $occurredAt,
     ) {
     }

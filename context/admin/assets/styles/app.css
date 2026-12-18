@@ -7,9 +7,9 @@
 @import "../../../../vendor/phem/phem/assets/ui/theme.css";
 
 /*
- * The look of the admin: dark cards on a light canvas, with a green accent.
+ * The look of the admin: dark cards on a dark canvas of tiles, with a green accent.
  *
- * The page is the canvas (`surface-canvas`): a light field of colors with waves and lines. Each
+ * The page is the canvas (`surface-canvas`): a field of small dark tiles on a black color. Each
  * part of the page is a card (`bg-card`). There are two dark surfaces, and they alternate. A card
  * has the base surface. The things on a card have the raised surface: a control, a tile
  * (`bg-background`), a popup and a dialog (`bg-popover`). The things on a raised surface have the
@@ -23,43 +23,30 @@
     /*
      * The tokens of the admin only.
      *
-     * The colors of the canvas, from the top to the bottom of the page: the sky, the canvas
-     * color, then a glow of the accent color and a haze, and the pale end.
+     * The color of the canvas: the color of the lines between its tiles.
      */
-    --canvas: #c0c6f5;
-    --canvas-sky: #8ea3f2;
-    --canvas-glow: color-mix(in oklab, var(--primary) 50%, white);
-    --canvas-haze: #dccdf6;
-    --canvas-pale: #eef1fa;
+    --canvas: #080809;
     /*
-     * The waves and the lines of the canvas, as an SVG image that takes the size of the page. All
-     * its shapes are white with an opacity, so the colors come from the tokens above. A `#` in
-     * the image has the code `%23`.
+     * One tile of the canvas, as an SVG image of 28 pixels: a square with round corners and a
+     * gradient, and a line of light on its top left corner. An image cannot use the tokens, so
+     * it holds its colors: the tile is darker than a card. A `#` in the image has the code `%23`.
      */
-    --canvas-lines: url("data:image/svg+xml,\
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='none'>\
-<linearGradient id='w' x1='0' y1='0' x2='0' y2='1'>\
-<stop offset='0' stop-color='white' stop-opacity='.42'/>\
-<stop offset='.85' stop-color='white' stop-opacity='0'/>\
+    --canvas-tiles: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28' preserveAspectRatio='none'>\
+<defs>\
+<linearGradient id='t' x2='0.35' y2='1'>\
+<stop stop-color='%231b1b1d'/>\
+<stop offset='1' stop-color='%23151517'/>\
 </linearGradient>\
-<path fill='url(%23w)' d='M0 470C240 360 520 380 780 500S1300 640 1600 500V1000H0Z'/>\
-<path fill='url(%23w)' d='M0 760C300 660 600 800 900 740S1380 580 1600 660V1000H0Z'/>\
-<g fill='none' stroke='white'>\
-<path vector-effect='non-scaling-stroke' stroke-opacity='.75' d='M0 470C240 360 520 380 780 500S1300 640 1600 500'/>\
-<path vector-effect='non-scaling-stroke' stroke-opacity='.4' d='M0 430C250 310 540 330 800 455S1310 600 1600 450'/>\
-<path vector-effect='non-scaling-stroke' stroke-opacity='.22' d='M0 385C260 255 560 275 820 405S1320 555 1600 395'/>\
-<path vector-effect='non-scaling-stroke' stroke-opacity='.7' d='M0 760C300 660 600 800 900 740S1380 580 1600 660'/>\
-<path vector-effect='non-scaling-stroke' stroke-opacity='.35' d='M0 800C300 705 610 850 910 790S1390 635 1600 715'/>\
-<path vector-effect='non-scaling-stroke' stroke-opacity='.2' d='M-100-60L1700 230M-100-60L1700 560M-100-60L1150 1100M1700-40L-100 640M1700-40L420 1100'/>\
-</g>\
+</defs>\
+<rect x='.8' y='.8' width='26.4' height='26.4' rx='4.6' fill='url(%23t)'/>\
+<path d='M1 5.6q0 -4.6 4.6 -4.6h16.8' fill='none' stroke='%23262628' stroke-width='.7'/>\
 </svg>");
-    /* The color space of the canvas gradients: empty in a browser that does not know it. */
-    --in-oklab: ;
     --surface: #282828;
     --surface-raised: #303030;
     --card: var(--surface);
     --card-foreground: #ffffff;
-    --card-shadow: 0 1.5rem 3rem -1rem rgb(52 54 84 / 35%), 0 0.25rem 0.75rem rgb(52 54 84 / 12%);
+    --card-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 60%), 0 0.25rem 0.75rem rgb(0 0 0 / 30%);
 
     /* The shadcn variables of the Phem UI theme. */
     --background: var(--surface-raised);
@@ -115,34 +102,12 @@
     --shadow-card: var(--card-shadow);
 }
 
-@supports (background: linear-gradient(in oklab, white, black)) {
-    :root {
-        --in-oklab: in oklab;
-    }
-}
-
 /*
- * The canvas: the background of the page. The body has the canvas color. A layer behind the
- * content has the picture: the waves and the lines, on three soft spots of color, on a gradient
- * from the sky to the pale end. The layer has the size of the window and does not move when the
- * page scrolls.
+ * The canvas: the background of the page. The body has the canvas color and the tiles, from the
+ * top left corner of the page. The tiles move with the page when it scrolls.
  */
 @utility surface-canvas {
-    background-color: var(--canvas);
-
-    &::before {
-        content: "";
-        position: fixed;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        background:
-            var(--canvas-lines) center / 100% 100% no-repeat,
-            radial-gradient(ellipse 60% 50% at 30% 92% var(--in-oklab), var(--canvas-glow), transparent),
-            radial-gradient(ellipse 50% 55% at 95% 75% var(--in-oklab), var(--canvas-haze), transparent),
-            radial-gradient(ellipse 60% 55% at 8% 0% var(--in-oklab), var(--canvas-sky), transparent),
-            linear-gradient(to bottom var(--in-oklab), var(--canvas-sky), var(--canvas) 60%, var(--canvas-pale));
-    }
+    background: var(--canvas) var(--canvas-tiles) 0 0 repeat;
 }
 
 /*
@@ -159,8 +124,6 @@
     background-color: var(--surface-raised);
     color: var(--popover-foreground);
     box-shadow: var(--popup-shadow);
-    /* A dark surface on a light page: the controls of the browser in it are dark too. */
-    color-scheme: only dark;
 
     &::backdrop {
         background-color: var(--overlay);

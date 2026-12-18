@@ -36,14 +36,14 @@ final class ActivityPageTest extends AdminKernelTestCase
 
         $this->em->persist(ActivityMother::record(
             event: 'ProductCreated',
-            payload: ['aggregateId' => self::PRODUCT_ID, 'name' => 'Keyboard', 'amount' => 1000, 'currency' => 'USD'],
+            payload: sprintf('{"aggregateId":"%s","name":"Keyboard","amount":1000,"currency":"USD"}', self::PRODUCT_ID),
             occurredAt: $time->format('Y-m-d H:i:s'),
         ));
 
         foreach (range(1, 46) as $number) {
             $this->em->persist(ActivityMother::record(
                 event: 'ProductPriceChanged',
-                payload: ['aggregateId' => self::PRODUCT_ID, 'amount' => 1000 + $number, 'currency' => 'USD', 'previousAmount' => 999 + $number, 'previousCurrency' => 'USD'],
+                payload: sprintf('{"aggregateId":"%s","amount":%d,"currency":"USD","previousAmount":%d,"previousCurrency":"USD"}', self::PRODUCT_ID, 1000 + $number, 999 + $number),
                 occurredAt: $time->modify(sprintf('+%d hours', $number))->format('Y-m-d H:i:s'),
             ));
         }
@@ -51,7 +51,7 @@ final class ActivityPageTest extends AdminKernelTestCase
         foreach (['Mouse', 'Mouse Pad', 'Ratón ñ'] as $number => $name) {
             $this->em->persist(ActivityMother::record(
                 event: 'ProductRenamed',
-                payload: ['aggregateId' => self::PRODUCT_ID, 'name' => $name],
+                payload: sprintf('{"aggregateId":"%s","name":"%s"}', self::PRODUCT_ID, $name),
                 occurredAt: sprintf('2026-02-01 10:0%d:00', $number),
             ));
         }

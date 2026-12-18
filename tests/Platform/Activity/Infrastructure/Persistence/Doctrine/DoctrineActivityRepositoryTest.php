@@ -26,7 +26,7 @@ final class DoctrineActivityRepositoryTest extends AdminKernelTestCase
     public function testStoresAnActivityWithItsPayload(): void
     {
         $id = ActivityMother::id();
-        $payload = ['aggregateId' => ActivityMother::id(), 'name' => 'Teclado ñ', 'amount' => 3999, 'currency' => 'EUR'];
+        $payload = sprintf('{"aggregateId":"%s","name":"Teclado ñ","amount":3999,"currency":"EUR"}', ActivityMother::id());
 
         $this->activities->add(ActivityMother::record($id, 'ProductPriceChanged', $payload, '2026-01-15 10:00:00'));
         $this->em->flush();
@@ -40,16 +40,17 @@ final class DoctrineActivityRepositoryTest extends AdminKernelTestCase
         self::assertEquals(new \DateTimeImmutable('2026-01-15 10:00:00'), $activity->occurredAt);
     }
 
-    public function testThePayloadIsJsonInTheDatabase(): void
+    public function testThePayloadIsTheSameTextInTheDatabase(): void
     {
         $id = ActivityMother::id();
 
-        $this->activities->add(ActivityMother::record($id, payload: ['name' => 'Mouse', 'amount' => 3999]));
+        $this->activities->add(ActivityMother::record($id, payload: '{"name":"Ratón ñ","url":"https://example.com/a"}'));
         $this->em->flush();
 
-        $json = $this->em->getConnection()->fetchOne('SELECT payload FROM activity WHERE id = ?', [$id]);
-        self::assertIsString($json);
-        self::assertJsonStringEqualsJsonString('{"name":"Mouse","amount":3999}', $json);
+        self::assertSame(
+            '{"name":"Ratón ñ","url":"https://example.com/a"}',
+            $this->em->getConnection()->fetchOne('SELECT payload FROM activity WHERE id = ?', [$id]),
+        );
     }
 
     public function testHasNoActivityForAnIdWithoutARow(): void
@@ -62,9 +63,9 @@ final class DoctrineActivityRepositoryTest extends AdminKernelTestCase
 
     public function testSearchesTheActivitiesOfAnEventWithCriteria(): void
     {
-        $this->activities->add(ActivityMother::record(event: 'ProductRenamed', payload: ['name' => 'Mouse'], occurredAt: '2026-01-15 10:00:00'));
+        $this->activities->add(ActivityMother::record(event: 'ProductRenamed', payload: '{"name":"Mouse"}', occurredAt: '2026-01-15 10:00:00'));
         $this->activities->add(ActivityMother::record(event: 'ProductDeleted', occurredAt: '2026-01-15 11:00:00'));
-        $this->activities->add(ActivityMother::record(event: 'ProductRenamed', payload: ['name' => 'Keyboard'], occurredAt: '2026-01-15 12:00:00'));
+        $this->activities->add(ActivityMother::record(event: 'ProductRenamed', payload: '{"name":"Keyboard"}', occurredAt: '2026-01-15 12:00:00'));
         $this->em->flush();
         $this->em->clear();
 
@@ -77,8 +78,8 @@ final class DoctrineActivityRepositoryTest extends AdminKernelTestCase
 
         self::assertCount(3, $all);
         self::assertSame(
-            [['name' => 'Keyboard'], ['name' => 'Mouse']],
-            array_map(static fn (Activity $activity): array => $activity->payload, $renamed->toArray()),
+            ['{"name":"Keyboard"}', '{"name":"Mouse"}'],
+            array_map(static fn (Activity $activity): string => $activity->payload, $renamed->toArray()),
         );
     }
 

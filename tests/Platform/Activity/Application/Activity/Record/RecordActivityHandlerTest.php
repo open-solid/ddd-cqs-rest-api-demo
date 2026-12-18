@@ -14,7 +14,7 @@ final class RecordActivityHandlerTest extends TestCase
     {
         $activities = new InMemoryActivityRepository();
         $id = ActivityMother::id();
-        $payload = ['aggregateId' => ActivityMother::id(), 'amount' => 3999, 'currency' => 'EUR'];
+        $payload = sprintf('{"aggregateId":"%s","amount":3999,"currency":"EUR"}', ActivityMother::id());
         $occurredAt = new \DateTimeImmutable('2026-01-15 10:00:00');
 
         new RecordActivityHandler($activities)(new RecordActivity($id, 'ProductPriceChanged', $payload, $occurredAt));
@@ -34,7 +34,7 @@ final class RecordActivityHandlerTest extends TestCase
         $activities = new InMemoryActivityRepository($first);
         $id = ActivityMother::id();
 
-        new RecordActivityHandler($activities)(new RecordActivity($id, 'ProductRenamed', ['name' => 'Mouse'], new \DateTimeImmutable()));
+        new RecordActivityHandler($activities)(new RecordActivity($id, 'ProductRenamed', '{"name":"Mouse"}', new \DateTimeImmutable()));
 
         self::assertCount(2, $activities->all());
         self::assertSame($first, $activities->ofId($first->id));
@@ -43,13 +43,13 @@ final class RecordActivityHandlerTest extends TestCase
 
     public function testAnEventThatArrivesTwoTimesGivesOneActivity(): void
     {
-        $recorded = ActivityMother::record(event: 'ProductCreated', payload: ['name' => 'Keyboard'], occurredAt: '2026-01-15 10:00:00');
+        $recorded = ActivityMother::record(event: 'ProductCreated', payload: '{"name":"Keyboard"}', occurredAt: '2026-01-15 10:00:00');
         $activities = new InMemoryActivityRepository($recorded);
 
         new RecordActivityHandler($activities)(new RecordActivity(
             $recorded->id,
             'ProductCreated',
-            ['name' => 'Keyboard'],
+            '{"name":"Keyboard"}',
             new \DateTimeImmutable('2026-01-15 10:00:00'),
         ));
 

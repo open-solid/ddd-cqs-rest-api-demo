@@ -3,6 +3,7 @@
 namespace Admin\Tests\Activity\Presentation\Ui;
 
 use Admin\Tests\AdminKernelTestCase;
+use App\Platform\Activity\Domain\Model\Activity;
 use App\Tests\Platform\Activity\Domain\Model\ActivityMother;
 use Doctrine\ORM\EntityManagerInterface;
 use Phem\Attribute\Header;
@@ -24,11 +25,11 @@ final class ActivityDetailPageTest extends AdminKernelTestCase
         $em = self::createSchema();
         $activity = ActivityMother::record(
             event: 'ProductPriceChanged',
-            payload: ['aggregateId' => self::PRODUCT_ID, 'name' => 'Ratón ñ', 'amount' => 3999, 'url' => 'https://example.com/a'],
+            payload: sprintf('{"aggregateId":"%s","name":"Ratón ñ","amount":3999,"url":"https://example.com/a"}', self::PRODUCT_ID),
             occurredAt: '2026-01-15 10:20:30',
         );
         $em->persist($activity);
-        $em->persist(ActivityMother::record(event: 'ProductDeleted', payload: ['aggregateId' => self::PRODUCT_ID]));
+        $em->persist(ActivityMother::record(event: 'ProductDeleted', payload: sprintf('{"aggregateId":"%s"}', self::PRODUCT_ID)));
         $em->flush();
         $em->clear();
 
@@ -51,7 +52,7 @@ final class ActivityDetailPageTest extends AdminKernelTestCase
 
         $payload = $page->document()->querySelector('dl div:nth-of-type(3) dd pre');
         self::assertNotNull($payload);
-        // The payload is JSON with a value on each line, and with the letters and the slashes of a text as they are.
+        // The page shows the JSON text with a value on each line, and with the letters and the slashes of a text as they are.
         self::assertSame(
             "{\n    \"aggregateId\": \"".self::PRODUCT_ID."\",\n    \"name\": \"Ratón ñ\",\n    \"amount\": 3999,\n    \"url\": \"https://example.com/a\"\n}",
             $payload->textContent,
@@ -71,15 +72,29 @@ final class ActivityDetailPageTest extends AdminKernelTestCase
 
     public function testShowsAnEmptyPayload(): void
     {
-        $em = self::getContainer()->get('doctrine.orm.entity_manager');
-        self::assertInstanceOf(EntityManagerInterface::class, $em);
-        $activity = ActivityMother::record(event: 'CacheCleared');
-        $em->persist($activity);
-        $em->flush();
+        $activity = $this->persist(ActivityMother::record(event: 'CacheCleared'));
 
         $this->visit('/activity/'.$activity->id)
             ->assertSelectorTextContains('dl div:nth-of-type(2) dd', 'CacheCleared')
-            ->assertSelectorTextContains('dl div:nth-of-type(3) dd pre', '[]');
+            ->assertSelectorTextContains('dl div:nth-of-type(3) dd pre', '{}');
+    }
+
+    public function testShowsThePayloadOfTheOldJsonColumn(): void
+    {
+        // The JSON type of Doctrine gave the code of a letter and of a slash to the text.
+        $activity = $this->persist(ActivityMother::record(payload: '{"name":"Rat\u00f3n","url":"https:\/\/example.com\/a"}'));
+
+        $payload = $this->visit('/activity/'.$activity->id)->document()->querySelector('dl div:nth-of-type(3) dd pre');
+        self::assertNotNull($payload);
+        self::assertSame("{\n    \"name\": \"Ratón\",\n    \"url\": \"https://example.com/a\"\n}", $payload->textContent);
+    }
+
+    public function testShowsAPayloadThatIsNotJsonAsItIs(): void
+    {
+        $activity = $this->persist(ActivityMother::record(payload: 'not JSON'));
+
+        $this->visit('/activity/'.$activity->id)
+            ->assertSelectorTextContains('dl div:nth-of-type(3) dd pre', 'not JSON');
     }
 
     public function testAnActivityThatTheLogDoesNotHaveIsNotFound(): void
@@ -90,5 +105,18 @@ final class ActivityDetailPageTest extends AdminKernelTestCase
     public function testAnIdThatIsNotAUuidIsNotFound(): void
     {
         $this->visit('/activity/renamed')->assertStatus(404);
+    }
+
+    /**
+     * Adds one more activity to the log.
+     */
+    private function persist(Activity $activity): Activity
+    {
+        $em = self::getContainer()->get('doctrine.orm.entity_manager');
+        self::assertInstanceOf(EntityManagerInterface::class, $em);
+        $em->persist($activity);
+        $em->flush();
+
+        return $activity;
     }
 }

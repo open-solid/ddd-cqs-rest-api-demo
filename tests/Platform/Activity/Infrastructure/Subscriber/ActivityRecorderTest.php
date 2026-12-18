@@ -41,8 +41,8 @@ final class ActivityRecorderTest extends TestCase
     }
 
     /**
-     * The event of the activity is the name of the event class. The payload has all the data of
-     * the event: its id, its aggregate id, its time as a text, then its own values.
+     * The event of the activity is the name of the event class. The payload is a JSON text of all
+     * the data of the event: its id, its aggregate id, its time as a text, then its own values.
      *
      * @param array<string, mixed> $values the values of the event class
      */
@@ -58,7 +58,7 @@ final class ActivityRecorderTest extends TestCase
         self::assertSame($name, $command->event);
         self::assertSame(
             ['id' => $event->id, 'aggregateId' => self::PRODUCT_ID, 'occurredOn' => $event->occurredOn->format(\DateTimeInterface::RFC3339_EXTENDED)] + $values,
-            $command->payload,
+            self::data($command),
         );
         self::assertSame($event->occurredOn, $command->occurredAt);
     }
@@ -97,7 +97,7 @@ final class ActivityRecorderTest extends TestCase
         ($this->recorder)($event);
 
         self::assertInstanceOf(RecordActivity::class, $this->commands[0]);
-        $occurredOn = $this->commands[0]->payload['occurredOn'];
+        $occurredOn = self::data($this->commands[0])['occurredOn'];
         self::assertIsString($occurredOn);
         self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}$/', $occurredOn);
         self::assertEquals(
@@ -106,24 +106,21 @@ final class ActivityRecorderTest extends TestCase
         );
     }
 
-    public function testThePayloadIsReadyForJson(): void
+    public function testThePayloadIsAJsonTextWithTheLettersAndTheSlashesAsTheyAre(): void
     {
-        $event = new ProductPriceChanged(self::PRODUCT_ID, 3999, 'EUR', 4999, 'USD');
+        $event = new ProductRenamed(self::PRODUCT_ID, 'Ratón ñ 1/2');
 
         ($this->recorder)($event);
 
         self::assertInstanceOf(RecordActivity::class, $this->commands[0]);
-        self::assertJsonStringEqualsJsonString(
-            (string) json_encode([
-                'id' => $event->id,
-                'aggregateId' => self::PRODUCT_ID,
-                'occurredOn' => $event->occurredOn->format(\DateTimeInterface::RFC3339_EXTENDED),
-                'amount' => 3999,
-                'currency' => 'EUR',
-                'previousAmount' => 4999,
-                'previousCurrency' => 'USD',
-            ]),
-            json_encode($this->commands[0]->payload, \JSON_THROW_ON_ERROR),
+        self::assertSame(
+            sprintf(
+                '{"id":"%s","aggregateId":"%s","occurredOn":"%s","name":"Ratón ñ 1/2"}',
+                $event->id,
+                self::PRODUCT_ID,
+                $event->occurredOn->format(\DateTimeInterface::RFC3339_EXTENDED),
+            ),
+            $this->commands[0]->payload,
         );
     }
 
@@ -136,5 +133,18 @@ final class ActivityRecorderTest extends TestCase
         self::assertInstanceOf(RecordActivity::class, $this->commands[0]);
         self::assertInstanceOf(RecordActivity::class, $this->commands[1]);
         self::assertNotSame($this->commands[0]->id, $this->commands[1]->id);
+    }
+
+    /**
+     * The data of the payload of a command, which is a JSON text.
+     *
+     * @return array<mixed>
+     */
+    private static function data(RecordActivity $command): array
+    {
+        $data = json_decode($command->payload, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+
+        return $data;
     }
 }
